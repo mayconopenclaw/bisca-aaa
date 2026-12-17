@@ -98,7 +98,8 @@ function ratioBlend(fgCss, bgHex) {
 /* selectors + measured effective backdrop (sampled from rendered pixels; see reviews/r2-a11y.md) */
 const MENU_TEXT = [
   ['.menu-credit', '#020d09'], ['.menu-foot', '#071f16'], ['.field-label', '#0a2c20'],
-  ['.brand-kicker', '#0e3e2d'], ['.diff-hint', '#0a2b1f'], ['.seg-btn[aria-checked="false"]', '#071d14']
+  ['.brand-kicker', '#0e3e2d'], ['.diff-hint', '#0a2b1f'], ['.seg-btn[aria-checked="false"]', '#071d14'],
+  ['.style-btn[aria-checked="false"]', '#071d14'], ['.style-label', '#0a2b1f']
 ];
 const RULES_TEXT = [
   ['.modal-kicker', '#0f3527'], ['.rules-lead', '#0e3527'], ['.rules-sec p', '#0b291f'], ['.val span', '#082118']
@@ -189,9 +190,10 @@ function assertTargets(map, label) {
       ok(menu.ox <= 0 && menu.oy <= 0, vp.name + ': menu has no page overflow (' + menu.ox + '/' + menu.oy + ')');
       ok(menu.sh <= menu.ch + 1, vp.name + ': menu fits without vertical scroll (' + menu.sh + '/' + menu.ch + ')');
       ok(menu.play && menu.play.b <= vp.h + 1 && menu.last && menu.last.b <= vp.h + 1, vp.name + ': menu controls and footer stay on screen');
-      let tg = await targetProbe(page, ['#btn-sound-menu', '.seg-btn', '#btn-play', '#btn-rules', '#btn-stats']);
+      let tg = await targetProbe(page, ['#btn-sound-menu', '.seg-btn', '.style-btn', '#btn-play', '#btn-rules', '#btn-stats']);
       assertTargets(tg, vp.name + ' menu');
       ok(tg['.seg-btn'].length === 3 && tg['.seg-btn'].every(function (t) { return t.hit; }), vp.name + ': menu targets are hit-testable');
+      ok(tg['.style-btn'].length === 3 && tg['.style-btn'].every(function (t) { return t.hit; }), vp.name + ': card style targets are hit-testable');
 
       /* game in swap-available state (also covers hand + swap targets) */
       await setDeal(page, {
@@ -264,8 +266,13 @@ function assertTargets(map, label) {
         const h1 = document.querySelector('h1');
         const rg = document.querySelector('#difficulty-seg');
         const radios = Array.from(document.querySelectorAll('.seg-btn'));
+        const srg = document.querySelector('#style-seg');
+        const sradios = Array.from(document.querySelectorAll('.style-btn'));
         return {
           tag: menu.tagName, label: menu.getAttribute('aria-label'),
+          srgRole: srg ? srg.getAttribute('role') : null, srgLabel: srg ? srg.getAttribute('aria-labelledby') : null,
+          styleLabel: (document.querySelector('#style-label') || {}).textContent || null,
+          sradios: sradios.map(function (b) { return { role: b.getAttribute('role'), checked: b.getAttribute('aria-checked'), tab: b.tabIndex, style: b.dataset.style }; }),
           h1: h1 ? h1.tagName + ':' + h1.textContent.trim() : null,
           rgRole: rg.getAttribute('role'), rgLabel: rg.getAttribute('aria-label'), desc: rg.getAttribute('aria-describedby'),
           radios: radios.map(function (b) { return { role: b.getAttribute('role'), checked: b.getAttribute('aria-checked'), tab: b.tabIndex }; }),
@@ -278,6 +285,8 @@ function assertTargets(map, label) {
       ok(sem.rgRole === 'radiogroup' && sem.rgLabel === 'Dificuldade do oponente' && sem.desc === 'diff-hint', 'difficulty radiogroup is labelled and described');
       ok(sem.radios.every(function (r) { return r.role === 'radio'; }) && sem.radios.filter(function (r) { return r.checked === 'true'; }).length === 1, 'difficulty radios have one checked item');
       ok(sem.radios.filter(function (r) { return r.tab === 0; }).length === 1 && sem.radios.filter(function (r) { return r.tab === -1; }).length === 2, 'difficulty radios use roving tabindex');
+      ok(sem.srgRole === 'radiogroup' && sem.srgLabel === 'style-label' && sem.styleLabel === 'Estilo das cartas', 'card style radiogroup is labelled');
+      ok(sem.sradios.length === 3 && sem.sradios.every(function (r) { return r.role === 'radio'; }) && sem.sradios.filter(function (r) { return r.checked === 'true'; }).length === 1 && sem.sradios.filter(function (r) { return r.tab === 0; }).length === 1, 'card style radios have one checked item and roving tabindex');
       ok(sem.sound.pressed === 'true' && sem.sound.label === 'Desativar som', 'menu sound button exposes aria-pressed and label');
       ok(sem.svgs === 0, 'all decorative svgs are aria-hidden');
 
@@ -307,6 +316,21 @@ function assertTargets(map, label) {
       segNow = await page.evaluate(function () { return document.activeElement.dataset.diff; });
       ok(segNow === 'dificil', 'keyboard: End selects the last difficulty');
       await page.click('.seg-btn[data-diff="medio"]');
+
+      /* card style radios: Tab from the difficulty controls reaches the checked style */
+      await page.focus('.seg-btn[data-diff="medio"]');
+      await page.keyboard.press('Tab');
+      let stNow = await page.evaluate(function () { const d = document.activeElement; return { style: d.dataset.style || null, checked: d.getAttribute('aria-checked') }; });
+      ok(stNow.style === 'classico' && stNow.checked === 'true', 'keyboard: Tab reaches the checked card style radio');
+      await page.keyboard.press('ArrowRight');
+      stNow = await page.evaluate(function () { const d = document.activeElement; return { style: d.dataset.style, checked: d.getAttribute('aria-checked'), dom: BISCA_TEST.dom().cardStyle }; });
+      ok(stNow.style === 'lusitano' && stNow.checked === 'true' && stNow.dom === 'lusitano', 'keyboard: ArrowRight selects Lusitano card style');
+      await page.keyboard.press('End');
+      stNow = await page.evaluate(function () { return { style: document.activeElement.dataset.style, checked: document.activeElement.getAttribute('aria-checked') }; });
+      ok(stNow.style === 'clube' && stNow.checked === 'true', 'keyboard: End selects Clube card style');
+      await page.keyboard.press('Home');
+      stNow = await page.evaluate(function () { return document.activeElement.dataset.style; });
+      ok(stNow === 'classico', 'keyboard: Home returns to Clássico card style');
 
       await page.focus('#btn-sound-menu');
       await page.keyboard.press('Space');
@@ -449,18 +473,20 @@ function assertTargets(map, label) {
       ok(after.sr.indexOf(expectLive) >= 0 && after.sr.every(function (t) { return /levou a vaza, (sem pontos|\d+ pontos?)\.$/.test(t); }),
         'aria-live: trick result announced once with winner and points (' + JSON.stringify(after.sr) + ')');
 
-      /* rule: illegal card labels follow-suit state; trick card images are labelled */
+      /* rule: free suit — every hand card is playable and labelled as such; trick card images are labelled */
       await setDeal(page, {
         seed: 93, hand0: ['A|copas', '3|paus', '4|ouros'], hand1: ['7|copas', 'D|paus', '5|ouros'],
         deck: ['6|paus'], vira: '6|paus', trump: 'paus', trick: ['7|copas'], leader: 1, tricksInDeal: 5, speed: 0
       });
-      const illegal = await page.evaluate(function () {
+      const playable = await page.evaluate(function () {
         return Array.from(document.querySelectorAll('#player-hand .hand-card')).map(function (b) {
           return { illegal: b.classList.contains('illegal'), label: b.getAttribute('aria-label') || '', disabled: b.disabled };
         });
       });
-      ok(illegal.filter(function (c) { return c.illegal; }).length === 2 && illegal.filter(function (c) { return c.illegal; }).every(function (c) { return /indisponível: siga o naipe/.test(c.label); }),
-        'illegal hand cards explain "siga o naipe" in their accessible name');
+      ok(playable.length === 3 && playable.every(function (c) { return !c.illegal && !c.disabled && /^Jogar /.test(c.label) && !/indisponível|siga o naipe/i.test(c.label); }),
+        'free suit: every hand card is playable and its accessible name starts with "Jogar"');
+      const freeHint = await page.evaluate(function () { return document.getElementById('hand-hint').textContent; });
+      ok(!/siga o naipe/i.test(freeHint) && /jogar/.test(freeHint), 'free suit: hand hint does not ask to follow suit');
       const trick = await page.evaluate(function () {
         return Array.from(document.querySelectorAll('#trick-cards .card')).map(function (c) {
           return { role: c.getAttribute('role'), label: c.getAttribute('aria-label') || '' };
@@ -552,7 +578,7 @@ function assertTargets(map, label) {
         const ae = document.activeElement; const s = BISCA_TEST.state();
         return { inHand: !!(ae && ae.classList && ae.classList.contains('hand-card')), illegal: ae ? ae.classList.contains('illegal') : true, deal: s.dealNo };
       });
-      ok(afterDeal.deal === 3 && afterDeal.inHand && !afterDeal.illegal, 'keyboard: after deal modal closes focus lands on a legal card');
+      ok(afterDeal.deal === 3 && afterDeal.inHand && !afterDeal.illegal, 'keyboard: after deal modal closes focus lands on a hand card');
 
       /* match-result modal: title, celebration, queda board text */
       await setDeal(page, {

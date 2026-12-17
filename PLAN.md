@@ -58,3 +58,20 @@ completa em desktop e mobile, mouse + toque + teclado.
 - [x] Rodada 3 · C — validação final e entrega: PASS (build final, suíte completa no arquivo entregue, cópia em ~/pesquisas/bisca-aaa)
 - [x] Ajuste final de acabamento: leque do menu sem sobrepor o kicker (5–9 px de folga em todos os viewports)
 - [x] Entrega final — `~/pesquisas/bisca-aaa/bisca-final.html` (161.380 bytes; sha256 de43bfd0…c6897a)
+
+## Extensão aprovada — Estilos de cartas (v4)
+- [x] Pesquisa e pranchas: Modelo B · Lusitano e Modelo C · Clube (design/card-styles/) aprovados pelo usuário
+- [x] Menu: radiogroup "Estilo das cartas" (Clássico · Lusitano · Clube) + prévia ao vivo no leque
+- [x] Cartas: símbolos `ls-*` / `cl-*` no `<defs>`, markup e CSS por estilo, versos próprios
+- [x] Preferência persistida em `bisca.prefs.v1` (`cardStyle`), fallback para Clássico
+- [x] Responsivo: menu continua cabendo em 360×740 e 844×390 (tagline/leque/dica compactados)
+- [x] Testes: `tests/card-styles.js` (62 checks) + a11y ampliado (236 checks); play 172, engine 31
+- [x] Entrega: `bisca-v4.html` / `bisca-final.html` (193.357 bytes, sha256 b4ad6526…77bc04)
+
+## Ajuste de regra aprovado — Naipe livre (v5)
+- [x] Pedido do usuário: a escolha do naipe deve ser livre (sem obrigação de seguir o naipe)
+- [x] Motor: `legalMoves` devolve todas as cartas; `playCard` aceita qualquer índice válido; vencedor da vaza inalterado (trunfo mais alto; senão maior do naipe puxado; descarte de outro naipe nunca vence)
+- [x] IA (fácil/médio/difícil) revalidada sob a nova regra: hierarquia e margens seguem válidas (32 testes engine)
+- [x] UI: cartas nunca ficam bloqueadas; dica da mão vira "Clique/Toque numa carta para jogar"; removido o aviso "Siga o naipe"
+- [x] Regras no jogo (modal) e documentação atualizadas para "naipe livre"
+- [x] Testes atualizados: play 170, a11y 237, card-styles 62; build v5

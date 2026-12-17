@@ -24,8 +24,10 @@ Run UI tests: `export NODE_PATH=$(npm root -g); node tests/play.js dist/bisca-<t
 - Points: A=11, 7=10, R=4, V=3, D=2, rest 0 → **120 per deal**. Strength: A>7>R>V>D>6>5>4>3>2.
 - 2 players (0 = human, 1 = AI). 3 cards each. Next card is the **vira** (turned face-up at
   the bottom of the monte); its suit is the **trump** for the whole deal. 34 cards in the monte including vira.
-- Trick: leader plays any card; follower **must follow suit if able**, otherwise any card.
-  Highest trump wins; else highest card of the led suit. Winner collects both cards' points.
+- Trick (free-suit house rule, v5): leader plays any card; the follower may also play **any card, of any
+  suit** — there is no obligation to follow suit (variant requested by the user). Highest trump wins;
+  else highest card of the led suit; an off-suit discard never wins. Winner collects both cards' points.
+  `legalMoves(st, p)` therefore returns every index of the hand.
 - After a trick, if the monte has cards: winner draws first, then loser (from the top; the vira is
   the last card drawn). 20 tricks per deal (3 + 17 drawn = 20 cards each).
 - **Swap**: a player holding the 2 of trumps, on their turn, while the monte has more than one
@@ -41,11 +43,34 @@ Run UI tests: `export NODE_PATH=$(npm root -g); node tests/play.js dist/bisca-<t
   RNG (deal order depends only on the seed and the deal number); `aiChoose` returns `-1` when it is
   not that player's turn or the phase is not `play`.
 
+## Card styles (approved design extension)
+
+- Menu radiogroup `#style-seg` (label `#style-label` "Estilo das cartas") with three
+  `.style-btn[data-style]` radios: `classico` (default), `lusitano`, `clube`.
+  `.seg-btn` remains reserved for the difficulty radios (tests count them).
+- `ui.cardStyle` is part of `bisca.prefs.v1` (`{ difficulty, muted, cardStyle }`);
+  unknown/missing values fall back to `classico`. `CARD_STYLE_ORDER = [classico, lusitano, clube]`.
+- Card faces get `.style-<id>` + existing `.face .suit-* .rank-*`; backs get
+  `.card.back.style-<id>`; every card element carries `data-style`.
+- Lusitano: paper stock, frame `.ls-frame`, suit symbols `#ls-{copas,espadas,ouros,paus}`,
+  court panels `.ls-court` with `.ls-figure use[href="#ls-{rei,dama,valete}"]` + `.ls-ribbon`;
+  num cards `.ls-art.ls-pips` (`.pip` 22%, ace 56%), ace ring `.ls-ace-ring`; back `.back-ring`.
+- Clube: flat French suits `#cl-*`, spine `.cl-spine`, sans indices `.idx .r`,
+  num cards `.cl-art.cl-pips` (`.pip` 21%, ace 48%) in `.cl-ace`; court panel `.cl-court`
+  with crown svg, `.cl-letter`, `.cl-rule`, `.cl-name`, `.cl-suit`; back `.back-dot`.
+- Classic markup is unchanged (`.court`, `.card-art`, `.back-inner`).
+- Live preview: `#hero-fan` is rebuilt with the selected style; changing style mid-deal
+  (via `BISCA_TEST.setStyle`) re-renders hand/trick/vira/monte/backs.
+- Compact responsive rules: ≤740px height hides `.brand-sub` on narrow phones and shrinks
+  the fan; landscape ≤520px hides `.diff-hint` and tightens the panel so the menu still fits.
+
 ## Test hooks (do not remove)
 `window.BISCA_TEST`:
 - `start({seed, difficulty, target})`, `state()` (deep clone), `loadState(obj)` / `patch(obj)`, `speed(0|1)`
 - `play(idx)` → Promise (full UI flow including AI reply + trick animation/modal), `swap()` (human swap),
-  `aiStep()` maybe; `engine` (the `BiscaEngine` API), `dom()` (layout probe: overflow, ids)
+  `aiStep()` maybe; `engine` (the `BiscaEngine` API), `dom()` (layout probe: overflow, ids, `cardStyle`)
+- `setStyle(style)` → applies a card style (`classico|lusitano|clube`, unknown falls back to `classico`) and
+  re-renders the live table; returns the effective style
 - `window.BiscaEngine` is the engine (also `module.exports` in Node).
 
 ## Engine API

@@ -299,7 +299,7 @@ async function fullMatch(page) {
     dom = await page.evaluate(function () { return BISCA_TEST.dom(); });
     ok(dom.swapVisible === false, 'swap button hides after swap');
 
-    // illegal move: must follow suit
+    // free suit: off-suit card is legal even while holding the led suit
     await page.evaluate(function () {
       const E = BISCA_TEST.engine;
       const C = function (id) { const p = id.split('|'); return { id: id, r: p[0], s: p[1] }; };
@@ -312,23 +312,24 @@ async function fullMatch(page) {
       BISCA_TEST.loadState(st);
     });
     await page.waitForTimeout(200);
-    const beforeIllegal = await page.evaluate(function () { return BISCA_TEST.state().hands[0].length; });
-    const illegalOk = await page.evaluate(function () { return BISCA_TEST.play(0); });
-    await page.waitForTimeout(150);
-    st = await page.evaluate(function () { return BISCA_TEST.state(); });
-    ok(illegalOk === false || st.hands[0].length === beforeIllegal, 'illegal off-suit play rejected');
-    ok(await page.isVisible('.toast'), 'toast explains the rule');
-    const legalIdx = await page.evaluate(function () {
-      const s = BISCA_TEST.state(); const E = BISCA_TEST.engine;
-      return E.legalMoves(s, 0).find(function (i) { return s.hands[0][i].s === 'espadas'; });
+    const freeUi = await page.evaluate(function () {
+      const s = BISCA_TEST.state();
+      return {
+        legal: BISCA_TEST.engine.legalMoves(s, 0).length,
+        illegalEls: document.querySelectorAll('#player-hand .hand-card.illegal').length,
+        hint: document.getElementById('hand-hint').textContent,
+        offIdx: s.hands[0].findIndex(function (c) { return c.id === '2|copas'; })
+      };
     });
-    ok(typeof legalIdx === 'number', 'follow-suit card is legal');
-    const beforeHand = st.hands[0].length;
-    await page.evaluate(function (i) { return BISCA_TEST.play(i); }, legalIdx);
-    st = await page.evaluate(function () { return BISCA_TEST.state(); });
-    ok(st.hands[0].length <= beforeHand && (st.tricksInDeal >= 1 || st.trick.length === 1 || st.phase !== 'play'), 'legal card advances the game');
+    ok(freeUi.legal === 3 && freeUi.illegalEls === 0, 'free suit: every hand card is selectable while responding');
+    ok(freeUi.hint.indexOf('Siga o naipe') < 0 && /jogar/.test(freeUi.hint), 'UI: hand hint invites to play any card (no follow-suit prompt)');
+    const beforeFree = await page.evaluate(function () { return BISCA_TEST.state().tricksInDeal; });
+    const offPlay = await page.evaluate(function (i) { return BISCA_TEST.play(i); }, freeUi.offIdx);
+    ok(await waitUntil(page, function (n) { const s = BISCA_TEST.state(); return s.tricksInDeal > n || s.phase !== 'play'; }, beforeFree, 5000), 'UI: off-suit card is accepted and completes the trick');
+    ok(offPlay !== false, 'BISCA_TEST.play accepted the off-suit card');
+    await waitUntil(page, function () { const s = BISCA_TEST.state(); const d = BISCA_TEST.dom(); return s && s.phase === 'play' && s.turn === 0 && !d.busy && !d.pending; }, null, 5000);
 
-    /* ---- rules in the UI: swap while responding, visibility, follow-suit recomputed ---- */
+    /* ---- rules in the UI: swap while responding; free suit keeps every card playable ---- */
     const swapState = await page.evaluate(function () {
       const E = BISCA_TEST.engine;
       const C = function (id) { const q = id.split('|'); return { id: id, r: q[0], s: q[1] }; };
@@ -347,7 +348,7 @@ async function fullMatch(page) {
       BISCA_TEST.loadState(st);
       return { vis: BISCA_TEST.dom().swapVisible, legal: E.legalMoves(BISCA_TEST.state(), 0) };
     });
-    ok(swapState.vis === true && swapState.legal.length === 2, 'swap button shows while responding, human is void in the led suit');
+    ok(swapState.vis === true && swapState.legal.length === 2, 'swap button shows while responding (free suit: both cards legal)');
     await page.click('#btn-swap');
     await page.waitForTimeout(150);
     const swapAfter = await page.evaluate(function () { return { st: BISCA_TEST.state(), vis: BISCA_TEST.dom().swapVisible }; });
@@ -355,23 +356,22 @@ async function fullMatch(page) {
     ok(st.hands[0].some(function (c) { return c.id === '5|paus'; }) && st.vira.id === '2|copas' && st.deck[0].id === '2|copas' &&
       st.trump === 'copas' && st.trick.length === 1 && swapAfter.vis === false,
       'UI: swap while responding moves the vira into the hand, 2 becomes the vira, trick and trump unchanged, button hides');
-    const respLegacy = await page.evaluate(function () {
+    const respAfter = await page.evaluate(function () {
       const E = BISCA_TEST.engine;
       const s = BISCA_TEST.state();
-      const illegal = Array.from(document.querySelectorAll('#player-hand .hand-card.illegal')).map(function (b) { return b.dataset.id; });
-      const badIdx = s.hands[0].findIndex(function (c) { return c.id === 'A|ouros'; });
-      return { illegal: illegal, legal: E.legalMoves(s, 0).map(function (i) { return s.hands[0][i].id; }), badIdx: badIdx };
+      return {
+        legal: E.legalMoves(s, 0).map(function (i) { return s.hands[0][i].id; }),
+        illegal: document.querySelectorAll('#player-hand .hand-card.illegal').length,
+        offIdx: s.hands[0].findIndex(function (c) { return c.id === 'A|ouros'; })
+      };
     });
-    ok(respLegacy.legal.length === 1 && respLegacy.legal[0] === '5|paus' && respLegacy.illegal.length === 1 && respLegacy.illegal[0] === 'A|ouros',
-      'UI: after the swap only the received vira follows the led suit (A|ouros marked illegal)');
-    const playBad = await page.evaluate(function (i) { return BISCA_TEST.playBtn(i); }, respLegacy.badIdx);
-    const afterBad = await page.evaluate(function () { return { hand: BISCA_TEST.state().hands[0].length, trick: BISCA_TEST.state().trick.length, toast: !!document.querySelector('.toast') }; });
-    const playGood = await page.evaluate(function () { const s = BISCA_TEST.state(); return BISCA_TEST.play(s.hands[0].findIndex(function (c) { return c.id === '5|paus'; })); });
+    ok(respAfter.legal.length === 2 && respAfter.legal.indexOf('A|ouros') >= 0 && respAfter.legal.indexOf('5|paus') >= 0 && respAfter.illegal === 0,
+      'UI: after the swap every card is selectable (free suit, no illegal cards)');
+    const playOff = await page.evaluate(function (i) { return BISCA_TEST.playBtn(i); }, respAfter.offIdx);
     await page.waitForTimeout(200);
     st = await page.evaluate(function () { return BISCA_TEST.state(); });
-    ok(playBad === false && afterBad.hand === 2 && afterBad.trick === 1 && afterBad.toast === true, 'UI: illegal card after the swap is refused with a toast and no state change');
-    ok(playGood !== false && st.tricksInDeal === 3 && st.points[0] + st.points[1] === 21 && st.deck.length === 33 && st.vira.id === '2|copas',
-      'UI: following suit with the received vira completes the trick, draws two cards and keeps the new vira at the bottom');
+    ok(playOff !== false && st.tricksInDeal === 3 && st.points[0] === 10 && st.points[1] === 22 && st.deck.length === 33 && st.vira.id === '2|copas',
+      'UI: off-suit card after the swap is accepted, completes the trick, draws two cards and keeps the new vira at the bottom');
 
     await page.close();
 
@@ -480,7 +480,7 @@ async function fullMatch(page) {
         shadow: inHand ? getComputedStyle(ae.querySelector('.card')).boxShadow : ''
       };
     });
-    ok(kf.inHand && !kf.illegal, 'keyboard: focus returns to a legal hand card after playing');
+    ok(kf.inHand && !kf.illegal, 'keyboard: focus returns to a playable hand card after playing');
     ok(kf.shadow.indexOf('242, 219, 160') >= 0, 'keyboard: focused card shows the gold focus ring');
     await kp.keyboard.press('ArrowLeft');
     const kLeft = await kp.evaluate(function () { const ae = document.activeElement; return { inHand: ae.classList.contains('hand-card'), id: ae.dataset.id }; });
@@ -500,7 +500,7 @@ async function fullMatch(page) {
       const ae = document.activeElement;
       return { inHand: !!(ae && ae.classList && ae.classList.contains('hand-card')), illegal: ae ? ae.classList.contains('illegal') : true };
     });
-    ok(kAfterSpace.inHand && !kAfterSpace.illegal, 'keyboard: focus returns to a legal card after Space');
+    ok(kAfterSpace.inHand && !kAfterSpace.illegal, 'keyboard: focus returns to a playable card after Space');
     await kp.click('#btn-rules-game');
     await kp.waitForTimeout(180);
     ok(await kp.evaluate(function () { return BISCA_TEST.dom().modalOpen; }), 'keyboard: rules modal opens from the game');
@@ -877,33 +877,27 @@ async function fullMatch(page) {
       const mAfterTap = await mb.evaluate(function () { const s = BISCA_TEST.state(); return { tricks: s.tricksInDeal, hand: s.hands[0].length, points: s.points[0] + s.points[1], last: s.lastTrick ? s.lastTrick.pts : null }; });
       ok(mAfterTap.tricks === 1 && mAfterTap.points === mAfterTap.last, 'mobile 390: tap played exactly one trick');
 
-      // mixed legal/illegal cards: no overlap, hint, illegal tap rejected, legal tap plays
+      // free suit on mobile: every card is selectable; tapping an off-suit card plays it
       await setNearDealState(mb, {
         seed: 93, hand0: ['A|copas', '3|paus', '4|ouros'], hand1: ['7|copas', 'D|paus', '5|ouros'],
         deck: ['6|paus'], vira: '6|paus', trump: 'paus', trick: ['7|copas'], leader: 1, tricksInDeal: 5, speed: 0.02
       });
       await mb.waitForTimeout(650);
       ml = await probeLayout(mb);
-      ok(ml.cards.length === 3 && ml.cards.filter(function (c) { return !c.illegal; }).length === 1 && ml.cards.filter(function (c) { return c.illegal; }).length === 2,
-        'mobile 390: follow-suit state marks 1 legal and 2 illegal cards');
-      ok(ml.overlaps.length === 0 && ml.barOverlap.length === 0, 'mobile 390: legal and illegal cards / bar do not overlap');
-      ok(ml.cards.every(function (c) { return c.hit && c.x >= -1 && c.r <= ml.dom.vw + 1; }), 'mobile 390: every card (legal and illegal) is tappable at its center');
+      ok(ml.cards.length === 3 && ml.cards.every(function (c) { return !c.illegal; }),
+        'mobile 390: free suit marks every hand card as selectable');
+      ok(ml.overlaps.length === 0 && ml.barOverlap.length === 0, 'mobile 390: hand cards / bar do not overlap');
+      ok(ml.cards.every(function (c) { return c.hit && c.x >= -1 && c.r <= ml.dom.vw + 1; }), 'mobile 390: every card is tappable at its center');
       const mHint = await mb.evaluate(function () { const el = document.getElementById('hand-hint'); return { hidden: el.hidden, text: el.textContent }; });
-      ok(!mHint.hidden && mHint.text.indexOf('Siga o naipe') >= 0, 'mobile 390: hand hint asks to follow suit');
-      const illegalCard = ml.cards.find(function (c) { return c.illegal; });
-      const mBeforeIllegal = await mb.evaluate(function () { return JSON.stringify(BISCA_TEST.state()); });
-      await mb.touchscreen.tap(illegalCard.x + illegalCard.w / 2, illegalCard.y + illegalCard.h / 2);
-      await mb.waitForTimeout(150);
-      const mIllegal = await mb.evaluate(function () {
-        return { state: JSON.stringify(BISCA_TEST.state()), toasts: Array.from(document.querySelectorAll('.toast')).map(function (t) { return t.textContent; }) };
-      });
-      ok(mIllegal.state === mBeforeIllegal && mIllegal.toasts.some(function (t) { return t.indexOf('Siga o naipe') >= 0; }), 'mobile 390: tapping an illegal card is rejected with a toast and no state change');
-      const legalCard = ml.cards.find(function (c) { return !c.illegal; });
-      await mb.touchscreen.tap(legalCard.x + legalCard.w / 2, legalCard.y + legalCard.h / 2);
-      ok(await waitUntil(mb, function () { const s = BISCA_TEST.state(); return s.tricksInDeal > 5; }, null, 5000), 'mobile 390: tapping the legal card plays it');
-      ok(await settleHuman(mb, 6000), 'mobile 390: legal tap settles');
-      const mAfterLegal = await mb.evaluate(function () { const s = BISCA_TEST.state(); return { tricks: s.tricksInDeal, points: s.points[0], viraInHand: s.hands[0].some(function (c) { return c.id === '6|paus'; }) }; });
-      ok(mAfterLegal.tricks === 6 && mAfterLegal.points === 21 && mAfterLegal.viraInHand, 'mobile 390: legal tap wins the trick, scores 21 and draws the vira');
+      ok(!mHint.hidden && /jogar/.test(mHint.text) && mHint.text.indexOf('Siga o naipe') < 0, 'mobile 390: hand hint invites to play any card');
+      const offIdxM = await mb.evaluate(function () { const s = BISCA_TEST.state(); return s.hands[0].findIndex(function (c) { return c.id === '4|ouros'; }); });
+      const offCard = ml.cards.find(function (c) { return c.idx === offIdxM; });
+      await mb.touchscreen.tap(offCard.x + offCard.w / 2, offCard.y + offCard.h / 2);
+      ok(await waitUntil(mb, function () { const s = BISCA_TEST.state(); return s.tricksInDeal > 5; }, null, 5000), 'mobile 390: tapping an off-suit card plays it (free suit)');
+      ok(await settleHuman(mb, 6000), 'mobile 390: off-suit tap settles');
+      const mAfterOff = await mb.evaluate(function () { const s = BISCA_TEST.state(); return { tricks: s.tricksInDeal, points0: s.points[0], points1: s.points[1], hand: s.hands[0].length, aiHasVira: s.hands[1].some(function (c) { return c.id === '6|paus'; }) }; });
+      ok(mAfterOff.tricks === 6 && mAfterOff.points0 === 0 && mAfterOff.points1 === 10 && mAfterOff.hand === 2 && mAfterOff.aiHasVira,
+        'mobile 390: off-suit discard loses the trick (opponent scores 10 and draws the vira)');
 
       // swap bar at 390
       await setNearDealState(mb, {

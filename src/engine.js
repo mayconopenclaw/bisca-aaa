@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '1.0.0';
+  const VERSION = '1.1.0';
 
   const SUITS = [
     { id: 'copas', name: 'Copas', short: 'Copas' },
@@ -116,13 +116,11 @@
   }
 
   /* ---------- rules queries ---------- */
+  /* Free-suit variant (house rule): the follower may play ANY card, of any suit.
+     There is no obligation to follow the led suit; index 0..hand.length-1 are always legal. */
   function legalMoves(st, p) {
     const hand = st.hands[p];
-    const all = hand.map(function (_, i) { return i; });
-    if (!st.trick.length) return all;
-    const led = st.trick[0].card.s;
-    const follow = all.filter(function (i) { return hand[i].s === led; });
-    return follow.length ? follow : all;
+    return hand.map(function (_, i) { return i; });
   }
 
   function canSwap(st, p) {
@@ -153,11 +151,12 @@
   }
 
   function trickWinner(ledSuit, trump, cards) {
-    // cards: [{by, card}] in play order (2 cards)
+    // cards: [{by, card}] in play order (2 cards). Free-suit variant: the follower may discard
+    // any card; an off-suit card never wins unless it is a trump.
     const a = cards[0], b = cards[1];
     if (a.card.s === b.card.s) return strengthOf(a.card) > strengthOf(b.card) ? a.by : b.by;
     if (b.card.s === trump) return b.by;
-    return a.by; // a led; it is either trump or an off-suit that b could not/ did not trump
+    return a.by; // lead is trump, or an off-suit card that the follower did not (or could not) trump
   }
 
   /* ---------- play ---------- */
@@ -167,7 +166,7 @@
     const hand = st.hands[p];
     if (typeof idx !== 'number' || idx < 0 || idx >= hand.length) return fail('Carta inválida.');
     const legal = legalMoves(st, p);
-    if (legal.indexOf(idx) < 0) return fail('Você deve seguir o naipe.');
+    if (legal.indexOf(idx) < 0) return fail('Jogada inválida.');
     const card = hand[idx];
     hand.splice(idx, 1);
     st.seen.push(card.id);
@@ -236,14 +235,6 @@
   function beats(cand, opp, trump) {
     if (cand.s === opp.s) return strengthOf(cand) > strengthOf(opp);
     return cand.s === trump;
-  }
-
-  function followSuitOnly(st, p, c) {
-    // true if the led suit is present in hand and c is not that suit
-    if (!st.trick.length) return false;
-    const led = st.trick[0].card.s;
-    if (c.s === led) return false;
-    return st.hands[p].some(function (x) { return x.s === led; });
   }
 
   function winCost(c, trump) {

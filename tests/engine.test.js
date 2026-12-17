@@ -71,16 +71,40 @@ test('scoreDeal mapping', function () {
   assert.deepStrictEqual(E.scoreDeal([60, 60]), [0, 0]);
 });
 
-test('follow suit is mandatory when possible', function () {
+test('free suit: any card may be played, even while holding the led suit', function () {
   const st = base({
     trump: 'paus', turn: 1,
     hands: [[], [C('2|copas'), C('7|espadas')]],
     trick: [{ by: 0, card: C('A|espadas') }], leader: 0
   });
-  assert.deepStrictEqual(E.legalMoves(st, 1), [1]);
-  const r = E.playCard(st, 1, 0);
-  assert.strictEqual(r.ok, false);
-  assert.strictEqual(st.hands[1].length, 2, 'illegal play leaves hand intact');
+  assert.deepStrictEqual(E.legalMoves(st, 1), [0, 1], 'all cards are legal');
+  const r = E.playCard(st, 1, 0); // off-suit 2|copas is accepted and loses to the led ace
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.winner, 0);
+  assert.strictEqual(r.pts, 11);
+  assert.strictEqual(st.hands[1].length, 1, 'card leaves the hand');
+  assert.strictEqual(st.trick.length, 0, 'trick is resolved');
+});
+
+test('free suit: off-suit discard never wins; a higher trump does', function () {
+  let st = base({
+    trump: 'paus', turn: 1,
+    hands: [[], [C('A|ouros'), C('7|espadas')]],
+    trick: [{ by: 0, card: C('A|espadas') }], leader: 0
+  });
+  let r = E.playCard(st, 1, 0); // higher off-suit ace cannot beat the led ace
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.winner, 0, 'led suit wins over a higher off-suit card');
+
+  st = base({
+    trump: 'paus', turn: 1,
+    hands: [[], [C('A|ouros'), C('2|paus')]],
+    trick: [{ by: 0, card: C('A|espadas') }], leader: 0
+  });
+  r = E.playCard(st, 1, 1); // even the lowest trump beats the led ace
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.winner, 1, 'any trump beats an off-suit lead');
+  assert.strictEqual(r.pts, 11);
 });
 
 test('void in led suit: may play anything, trump wins over led ace', function () {
@@ -413,7 +437,7 @@ test('match simulation terminates and winner has target quedas', function () {
   }
 });
 
-test('swap while responding: trick untouched, received vira must follow the led suit', function () {
+test('swap while responding: trick untouched, received vira is playable (free suit)', function () {
   /* 40-card state: opponent led 6|paus; human holds 2|copas + A|ouros (void in paus) */
   const st = fullState({
     trump: 'copas', turn: 0, leader: 1, points: [10, 11], tricksInDeal: 2, captured: [2, 2],
@@ -423,7 +447,7 @@ test('swap while responding: trick untouched, received vira must follow the led 
   checkConservation(st, 'swap-respond start');
   assert.strictEqual(st.deck[0].id, '5|paus');
   assert.strictEqual(E.canSwap(st, 0), true);
-  assert.deepStrictEqual(E.legalMoves(st, 0), [0, 1], 'void in paus: both cards legal before the swap');
+  assert.deepStrictEqual(E.legalMoves(st, 0), [0, 1], 'free suit: both cards legal before the swap');
 
   const r = E.swapVira(st, 0);
   assert.strictEqual(r.ok, true);
@@ -438,14 +462,14 @@ test('swap while responding: trick untouched, received vira must follow the led 
   assert.deepStrictEqual(st.trick.map(function (t) { return t.card.id; }), ['6|paus'], 'trick untouched');
   checkConservation(st, 'swap-respond after swap');
   assert.strictEqual(E.canSwap(st, 0), false, 'no 2 of trumps left');
-  assert.deepStrictEqual(E.legalMoves(st, 0), [0], 'the received 5|paus is now the only card that follows suit');
+  assert.deepStrictEqual(E.legalMoves(st, 0), [0, 1], 'free suit: every card stays legal after the swap');
 
-  /* illegal play after the swap must be rejected without touching anything */
+  /* out-of-range play after the swap must be rejected without touching anything */
   const snap = JSON.stringify(st);
-  assert.strictEqual(E.playCard(st, 0, 1).ok, false);
-  assert.strictEqual(JSON.stringify(st), snap, 'illegal play leaves the state byte-identical');
+  assert.strictEqual(E.playCard(st, 0, 2).ok, false);
+  assert.strictEqual(JSON.stringify(st), snap, 'rejected play leaves the state byte-identical');
 
-  /* the only legal card completes the trick: 6|paus beats 5|paus */
+  /* playing the received 5|paus completes the trick: 6|paus beats 5|paus */
   const top = st.deck[st.deck.length - 1].id, second = st.deck[st.deck.length - 2].id;
   const res = E.playCard(st, 0, 0);
   assert.strictEqual(res.ok, true);
@@ -604,15 +628,14 @@ test('match end can overshoot the target (4 and 5 quedas) and stops the match', 
   assert.strictEqual(st.winner, 1);
 });
 
-test('illegal plays never mutate state (suit, turn, bad indexes, bad state)', function () {
+test('rejected plays never mutate state (turn, bad indexes, bad state)', function () {
   const st = base({
     trump: 'copas', turn: 1, leader: 0,
     hands: [[C('A|ouros')], [C('2|copas'), C('7|espadas')]],
     trick: [{ by: 0, card: C('A|espadas') }]
   });
   const snap = JSON.stringify(st);
-  assert.deepStrictEqual(E.legalMoves(st, 1), [1], 'must follow espadas');
-  assert.strictEqual(E.playCard(st, 1, 0).ok, false, 'off-suit card is illegal');
+  assert.deepStrictEqual(E.legalMoves(st, 1), [0, 1], 'free suit: both cards are legal');
   assert.strictEqual(E.playCard(st, 0, 0).ok, false, 'not this player turn');
   assert.strictEqual(E.playCard(st, 1, 2).ok, false, 'index out of range');
   assert.strictEqual(E.playCard(st, 1, -1).ok, false);
@@ -631,13 +654,13 @@ test('illegal plays never mutate state (suit, turn, bad indexes, bad state)', fu
 
 test('AI: every level is legal in forced states, is a pure query, and handles bad input', function () {
   const forced = [
-    // must follow suit, only one card of the led suit
+    // responding to a led suit while holding cards of it (free choice)
     base({ trump: 'paus', turn: 1, leader: 0, hands: [[C('A|espadas')], [C('3|copas'), C('A|paus')]], trick: [{ by: 0, card: C('7|copas') }] }),
     // leading with nothing but trumps
     base({ trump: 'copas', turn: 1, leader: 1, hands: [[C('A|ouros')], [C('2|copas'), C('4|copas')]] }),
     // void in the led suit, holding the 2 of trumps and a swap-friendly monte
     base({ trump: 'copas', turn: 1, leader: 0, deck: [C('5|copas'), C('3|ouros')], vira: C('5|copas'), hands: [[C('A|espadas')], [C('2|copas'), C('4|paus'), C('6|paus')]], trick: [{ by: 0, card: C('7|espadas') }] }),
-    // trumps were led, must follow trumps
+    // trumps were led, holding trumps and an off-suit card
     base({ trump: 'copas', turn: 1, leader: 0, deck: [C('5|ouros'), C('4|ouros')], vira: C('5|ouros'), hands: [[C('A|copas')], [C('2|copas'), C('3|copas'), C('A|paus')]], trick: [{ by: 0, card: C('7|copas') }] }),
     // one single card left, leading
     base({ trump: 'ouros', turn: 1, leader: 1, hands: [[C('2|paus')], [C('6|espadas')]] })

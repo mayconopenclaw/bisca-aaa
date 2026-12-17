@@ -272,7 +272,7 @@ button { font-family: inherit; color: inherit; }
   transform: translateX(calc(var(--i) * 100%));
   transition: transform .32s var(--ease);
 }
-.seg-btn {
+.seg-btn, .style-btn {
   position: relative; z-index: 1; flex: 1;
   height: 44px; border: 0; background: transparent; cursor: pointer;
   border-radius: 999px;
@@ -281,12 +281,14 @@ button { font-family: inherit; color: inherit; }
   transition: color .22s;
   -webkit-tap-highlight-color: transparent;
 }
-.seg-btn:hover { color: #fff3d6; }
-.seg-btn[aria-checked="true"] { color: #1d1607; }
+.seg-btn:hover, .style-btn:hover { color: #fff3d6; }
+.seg-btn[aria-checked="true"], .style-btn[aria-checked="true"] { color: #1d1607; }
 .diff-hint {
-  min-height: 34px; margin: 10px 2px 16px;
+  min-height: 34px; margin: 10px 2px 10px;
   font-size: 12px; line-height: 1.5; color: rgba(244, 236, 217, .84);
 }
+.field-label.style-label { margin: 2px 0 6px; }
+.seg-style { margin-bottom: 14px; }
 
 .btn-play { width: 100%; justify-content: center; position: relative; overflow: hidden; }
 .btn-play::after {
@@ -919,6 +921,170 @@ button { font-family: inherit; color: inherit; }
 .card.back.small::after { font-size: calc(var(--cw) * .3); }
 .opp-hand .card.back::after { font-size: calc(var(--cw) * .3); }
 
+
+/* =========================================================
+   CARD STYLES — Clássico (base above), Lusitano, Clube
+   ========================================================= */
+
+/* ---- Lusitano: baralho português ilustrado ---- */
+.card.style-lusitano {
+  --suit: #9a1b22; --suit-dark: #6d1016; --gold: #bd8f3c; --skin: #f0d4ae; --ink: #2b1b0d;
+  border-radius: calc(var(--cw) * .1);
+  background:
+    radial-gradient(120% 90% at 18% 0%, rgba(255, 255, 255, .5), transparent 45%),
+    repeating-linear-gradient(0deg, rgba(110, 80, 35, .035) 0 1px, transparent 1px 4px),
+    linear-gradient(158deg, #faf1db 0%, #f2e4c5 55%, #e7d2a8 100%);
+  box-shadow:
+    0 0 0 1px rgba(92, 63, 26, .55) inset,
+    0 0 44px rgba(115, 80, 28, .2) inset,
+    0 22px 36px -18px rgba(0, 0, 0, .8), 0 4px 9px rgba(0, 0, 0, .38);
+  color: var(--ink);
+}
+.card.style-lusitano.suit-copas { --suit: #9a1b22; --suit-dark: #6d1016; }
+.card.style-lusitano.suit-espadas { --suit: #1d3d68; --suit-dark: #122a4a; }
+.card.style-lusitano.suit-ouros { --suit: #946410; --suit-dark: #654307; }
+.card.style-lusitano.suit-paus { --suit: #1e5231; --suit-dark: #123a22; }
+.card.style-lusitano::after { display: none; }
+.card.style-lusitano.face::before { display: none; }
+.card.style-lusitano .ls-frame {
+  position: absolute; inset: calc(var(--cw) * .045); z-index: 2; pointer-events: none;
+  border: 1.5px solid rgba(86, 58, 22, .5); border-radius: calc(var(--cw) * .07);
+  box-shadow: inset 0 0 0 calc(var(--cw) * .022) rgba(250, 241, 219, .55), inset 0 0 0 calc(var(--cw) * .022 + 1px) rgba(86, 58, 22, .2);
+}
+.card.style-lusitano .idx { color: var(--suit); gap: calc(var(--cw) * .012); text-shadow: 0 1px 0 rgba(255, 250, 235, .65); }
+.card.style-lusitano .idx .r { font-size: calc(var(--cw) * .2); font-weight: 700; line-height: 1; letter-spacing: -.01em; }
+.card.style-lusitano .idx.tl { top: calc(var(--cw) * .088); left: calc(var(--cw) * .072); }
+.card.style-lusitano .idx.br { bottom: calc(var(--cw) * .088); right: calc(var(--cw) * .072); }
+.card.style-lusitano .idx .ico { width: calc(var(--cw) * .148); height: calc(var(--cw) * .148); }
+.card.style-lusitano .pip { color: var(--suit); filter: none; }
+.card.style-lusitano .pip svg { filter: none; }
+.card.style-lusitano .ls-art { position: absolute; z-index: 1; }
+.card.style-lusitano .ls-pips { inset: calc(var(--cw) * .255) calc(var(--cw) * .175) calc(var(--cw) * .215); }
+.card.style-lusitano .ls-ace { inset: calc(var(--cw) * .235) calc(var(--cw) * .17) calc(var(--cw) * .2); }
+.card.style-lusitano .ls-ace-ring {
+  position: absolute; left: 50%; top: 50%; width: 64%; aspect-ratio: 1; transform: translate(-50%, -50%);
+  border-radius: 50%; border: 1.4px solid rgba(86, 58, 22, .42); pointer-events: none;
+  background: radial-gradient(closest-side, rgba(189, 143, 60, .2), rgba(189, 143, 60, .06) 60%, transparent 74%);
+  box-shadow: inset 0 0 0 3px rgba(250, 241, 219, .55), inset 0 0 0 4px rgba(86, 58, 22, .16);
+}
+.card.style-lusitano .ls-court {
+  position: absolute; inset: calc(var(--cw) * .105) calc(var(--cw) * .135) calc(var(--cw) * .1); z-index: 0;
+  border: 1.6px solid rgba(86, 58, 22, .58);
+  border-radius: 48% 48% calc(var(--cw) * .045) calc(var(--cw) * .045) / 16% 16% calc(var(--cw) * .045) calc(var(--cw) * .045);
+  background:
+    radial-gradient(62% 46% at 50% 44%, #fbf3de 0%, rgba(251, 243, 222, 0) 74%),
+    linear-gradient(168deg, rgba(189, 143, 60, .3), rgba(250, 241, 219, .34) 48%, rgba(160, 116, 48, .26));
+  box-shadow: inset 0 0 0 calc(var(--cw) * .02) rgba(250, 241, 219, .5), inset 0 0 0 calc(var(--cw) * .02 + 1px) rgba(86, 58, 22, .22);
+  overflow: hidden;
+}
+.card.style-lusitano .ls-court::before { content: ""; position: absolute; inset: calc(var(--cw) * .035); border: 1px solid rgba(86, 58, 22, .34); border-radius: inherit; opacity: .8; }
+.card.style-lusitano .ls-court::after { content: ""; position: absolute; left: 50%; top: 34%; width: 9%; aspect-ratio: 1; transform: translate(-50%, -50%) rotate(45deg); border: 1.2px solid rgba(86, 58, 22, .42); background: rgba(189, 143, 60, .3); }
+.card.style-lusitano .ls-figure { position: absolute; left: 3%; right: 3%; bottom: -2%; width: 94%; height: 116%; display: block; }
+.card.style-lusitano .ls-ribbon {
+  position: absolute; left: 50%; bottom: 3.2%; transform: translateX(-50%); z-index: 2;
+  min-width: 46%; text-align: center; white-space: nowrap;
+  font-family: var(--serif); font-weight: 700; font-size: calc(var(--cw) * .09); letter-spacing: .11em; line-height: 1;
+  color: #f8edd2; background: linear-gradient(180deg, #8d2a24, #631813);
+  padding: .3em .62em .32em .73em; border-radius: 999px;
+  box-shadow: 0 0 0 1px rgba(189, 143, 60, .85), 0 2px 4px rgba(60, 25, 8, .5), inset 0 1px 0 rgba(255, 235, 200, .35);
+  text-transform: uppercase;
+}
+.card.back.style-lusitano {
+  --ink: #ecd49a;
+  border-radius: calc(var(--cw) * .1);
+  background:
+    radial-gradient(circle at 50% 50%, rgba(245, 225, 180, .14) 0 30%, transparent 31%),
+    repeating-linear-gradient(45deg, rgba(222, 190, 128, .2) 0 1.4px, transparent 1.4px 13px),
+    repeating-linear-gradient(-45deg, rgba(222, 190, 128, .2) 0 1.4px, transparent 1.4px 13px),
+    repeating-linear-gradient(45deg, #6e2026 0 7px, #5d1a20 7px 14px);
+  box-shadow:
+    inset 0 0 0 calc(var(--cw) * .03) #4a1318,
+    inset 0 0 0 calc(var(--cw) * .03 + 1.5px) rgba(232, 200, 140, .9),
+    0 1px 0 rgba(255, 255, 255, .08) inset,
+    0 14px 26px -12px rgba(0, 0, 0, .85), 0 3px 7px rgba(0, 0, 0, .38);
+  color: #ecd49a;
+}
+.card.back.style-lusitano::before {
+  content: ""; position: absolute; inset: 8.5%; z-index: 0;
+  border: 1.5px solid rgba(236, 212, 154, .6);
+  border-radius: 50% 50% 46% 46% / 16% 16% 20% 20%;
+  box-shadow: inset 0 0 0 calc(var(--cw) * .03) rgba(74, 19, 24, .7), inset 0 0 0 calc(var(--cw) * .03 + 1px) rgba(236, 212, 154, .36);
+}
+.card.back.style-lusitano::after {
+  content: "B"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 2;
+  font-family: var(--serif); font-weight: 700; font-size: calc(var(--cw) * .33);
+  color: rgba(245, 225, 180, .95); text-shadow: 0 0 16px rgba(245, 225, 180, .32), 0 1px 0 rgba(0, 0, 0, .5);
+  background: none; mix-blend-mode: normal;
+}
+.card.back.style-lusitano .back-ring {
+  position: absolute; left: 50%; top: 50%; width: 38%; aspect-ratio: 1; transform: translate(-50%, -50%);
+  border-radius: 50%; border: 1px solid rgba(236, 212, 154, .55); z-index: 1;
+  background: radial-gradient(circle at 50% 50%, rgba(74, 19, 24, .9) 0 58%, transparent 60%);
+}
+
+/* ---- Clube: minimalista geométrico ---- */
+.card.style-clube {
+  --suit: #d62839; --tint: #fdeced; --ink: #1a1a1a;
+  border-radius: calc(var(--cw) * .11);
+  background: linear-gradient(165deg, #ffffff 0%, #faf8f3 70%, #f2efe7 100%);
+  box-shadow: 0 0 0 1px rgba(20, 25, 22, .12) inset, 0 22px 36px -18px rgba(0, 0, 0, .8), 0 4px 9px rgba(0, 0, 0, .35);
+  color: var(--suit);
+}
+.card.style-clube.suit-copas { --suit: #d62839; --tint: #fdeced; }
+.card.style-clube.suit-espadas { --suit: #1b3f97; --tint: #ebf0fd; }
+.card.style-clube.suit-ouros { --suit: #8a5604; --tint: #f8efdc; }
+.card.style-clube.suit-paus { --suit: #0d7a55; --tint: #e7f5ef; }
+.card.style-clube::after { display: none; }
+.card.style-clube.face::before { display: none; }
+.card.style-clube .cl-spine { position: absolute; left: 0; top: 0; bottom: 0; width: 5.2%; background: var(--suit); z-index: 0; }
+.card.style-clube .idx { color: var(--suit); gap: calc(var(--cw) * .022); line-height: 1; }
+.card.style-clube .idx .r { font-family: var(--sans); font-weight: 800; font-size: calc(var(--cw) * .205); line-height: .86; letter-spacing: -.055em; }
+.card.style-clube .idx .ico { width: calc(var(--cw) * .152); height: calc(var(--cw) * .152); margin-top: calc(var(--cw) * .01); }
+.card.style-clube .idx.tl { top: calc(var(--cw) * .07); left: calc(var(--cw) * .098); align-items: flex-start; }
+.card.style-clube .idx.br { bottom: calc(var(--cw) * .07); right: calc(var(--cw) * .08); align-items: flex-end; }
+.card.style-clube .pip { color: var(--suit); filter: none; }
+.card.style-clube .pip svg { filter: none; }
+.card.style-clube .cl-art { position: absolute; z-index: 1; }
+.card.style-clube .cl-pips { inset: calc(var(--cw) * .27) calc(var(--cw) * .2) calc(var(--cw) * .225) calc(var(--cw) * .215); }
+.card.style-clube .cl-ace { inset: calc(var(--cw) * .21) calc(var(--cw) * .2) calc(var(--cw) * .19) calc(var(--cw) * .2); }
+.card.style-clube .cl-court {
+  position: absolute; inset: calc(var(--cw) * .085) calc(var(--cw) * .075) calc(var(--cw) * .085) calc(var(--cw) * .125);
+  border-radius: calc(var(--cw) * .07); z-index: 0; overflow: hidden;
+  background: linear-gradient(170deg, var(--tint), #ffffff 130%);
+  box-shadow: inset 0 0 0 1px rgba(20, 25, 22, .06);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--cw) * .012);
+}
+.card.style-clube .cl-crown { width: 30%; height: auto; aspect-ratio: 100 / 60; color: var(--suit); display: block; flex: none; }
+.card.style-clube .cl-letter { font-family: var(--sans); font-weight: 800; font-size: calc(var(--cw) * .46); line-height: .82; letter-spacing: -.07em; color: var(--suit); }
+.card.style-clube .cl-rule { width: 34%; height: max(1.5px, calc(var(--cw) * .018)); background: var(--suit); opacity: .5; border-radius: 2px; }
+.card.style-clube .cl-name { font-family: var(--sans); font-weight: 750; font-size: calc(var(--cw) * .08); letter-spacing: .16em; text-transform: uppercase; color: var(--suit); line-height: 1; padding-left: .16em; }
+.card.style-clube .cl-suit { width: 27%; margin-top: calc(var(--cw) * .01); flex: none; }
+.card.style-clube .cl-suit svg { display: block; width: 100%; height: auto; aspect-ratio: 1; color: var(--suit); }
+.card.back.style-clube {
+  --ink: #1a6a4f;
+  border-radius: calc(var(--cw) * .11);
+  background: linear-gradient(165deg, #ffffff 0%, #f7f4ec 70%, #efebe0 100%);
+  box-shadow:
+    0 0 0 1px rgba(20, 25, 22, .12) inset,
+    0 0 0 calc(var(--cw) * .032) #e9e4d6 inset,
+    0 0 0 calc(var(--cw) * .032 + 2px) #1a6a4f inset,
+    0 14px 26px -12px rgba(0, 0, 0, .85), 0 3px 7px rgba(0, 0, 0, .35);
+  color: #1a6a4f;
+}
+.card.back.style-clube::before {
+  content: ""; position: absolute; left: 50%; top: 50%; inset: auto; width: 54%; aspect-ratio: 1; height: auto;
+  transform: translate(-50%, -50%) rotate(45deg); border: 2.4px solid #1a6a4f; border-radius: 0;
+  background: linear-gradient(135deg, rgba(26, 106, 79, .14), rgba(26, 106, 79, 0) 65%);
+  box-shadow: none; z-index: 1;
+}
+.card.back.style-clube::after {
+  content: ""; position: absolute; left: 50%; top: 50%; inset: auto; width: 34%; aspect-ratio: 1; height: auto;
+  display: block; transform: translate(-50%, -50%) rotate(45deg);
+  border: 2px solid rgba(26, 106, 79, .55); border-radius: 0; background: none; color: transparent;
+  text-shadow: none; font-size: 0; z-index: 1; mix-blend-mode: normal;
+}
+.card.back.style-clube .back-dot { position: absolute; left: 50%; top: 50%; width: 12%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: #b98a2f; z-index: 2; }
+
 /* =========================================================
    MODALS
    ========================================================= */
@@ -1245,9 +1411,17 @@ button { font-family: inherit; color: inherit; }
   .brand-title { font-size: clamp(60px, 13vh, 104px); }
   .brand-sub { font-size: 13.5px; }
   .menu-panel { padding: 18px 20px; }
-  .diff-hint { margin: 7px 2px 10px; min-height: 30px; }
+  .diff-hint { margin: 7px 2px 8px; min-height: 30px; }
+  .field-label.style-label { margin: 0 0 5px; }
+  .seg-style { margin-bottom: 10px; }
   .btn-primary { height: 50px; }
   .menu-foot { margin-top: 10px; padding-top: 10px; }
+}
+@media (max-height: 740px) and (max-width: 760px) {
+  .brand-sub { display: none; }
+  .brand-fan { --fan-cw: clamp(46px, 8vh, 62px); }
+  .menu-panel { padding: 14px 18px; }
+  .menu-foot { margin-top: 8px; padding-top: 8px; }
 }
 
 @media (max-height: 740px) and (min-width: 761px) {
@@ -1300,9 +1474,11 @@ button { font-family: inherit; color: inherit; }
   .brand-flourish { display: none; }
   .brand-sub { font-size: 12px; margin: 2px 0 0; }
   .brand-fan { display: none; }
-  .menu-panel { padding: 14px 16px; max-width: none; }
+  .menu-panel { padding: 12px 16px; max-width: none; }
   .field-label { margin-bottom: 6px; }
-  .diff-hint { min-height: 28px; margin: 6px 2px 8px; font-size: 11px; }
+  .diff-hint { display: none; }
+  .field-label.style-label { margin: 0 0 4px; font-size: 9.5px; }
+  .seg-style { margin-bottom: 8px; }
   .btn-play { height: 46px; }
   .menu-links { margin-top: 8px; gap: 8px; }
   .menu-links .btn-ghost { height: 44px; }
@@ -1425,6 +1601,146 @@ button { font-family: inherit; color: inherit; }
       <path d="M96 12 L112 4 L120 12 L128 4 L144 12 L128 20 L120 12 L112 20 Z" fill="none" stroke="currentColor" stroke-width="1.2"/>
       <circle cx="120" cy="12" r="2.4" fill="currentColor"/>
     </symbol>
+    <!-- Card style symbols: Lusitano (ls-*) and Clube (cl-*) -->
+    <symbol id="ls-copas" viewBox="0 0 100 100">
+      <path d="M22 17 C22 41 34 55 50 58 C66 55 78 41 78 17 Z" fill="currentColor"/>
+      <path d="M14 17 H86" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>
+      <rect x="46.5" y="58" width="7" height="23" fill="currentColor"/>
+      <path d="M50 58 C43 64 43 73 50 78 C57 73 57 64 50 58 Z" fill="currentColor"/>
+      <ellipse cx="50" cy="85" rx="24" ry="6.6" fill="currentColor"/>
+      <path d="M31 27 C34 39 41 46 49 49" fill="none" stroke="rgba(255,255,255,.34)" stroke-width="3" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="ls-espadas" viewBox="0 0 100 100">
+      <path d="M50 3 L60 22 L56 60 L44 60 L40 22 Z" fill="currentColor"/>
+      <path d="M50 7 V57" stroke="rgba(255,255,255,.32)" stroke-width="2"/>
+      <path d="M23 61 C31 68 40 69 46 64 V70 H54 V64 C60 69 69 68 77 61 C71 74 61 79 50 79 C39 79 29 74 23 61 Z" fill="currentColor"/>
+      <rect x="46" y="69" width="8" height="17" fill="currentColor"/>
+      <circle cx="50" cy="90" r="6.2" fill="currentColor"/>
+      <circle cx="50" cy="90" r="2" fill="rgba(255,255,255,.4)"/>
+    </symbol>
+    <symbol id="ls-ouros" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="37" fill="none" stroke="currentColor" stroke-width="8"/>
+      <circle cx="50" cy="50" r="25" fill="none" stroke="currentColor" stroke-width="3.6"/>
+      <path d="M50 27 C52.5 39.5 60.5 47.5 73 50 C60.5 52.5 52.5 60.5 50 73 C47.5 60.5 39.5 52.5 27 50 C39.5 47.5 47.5 39.5 50 27 Z" fill="currentColor"/>
+      <circle cx="50" cy="50" r="5.4" fill="currentColor"/>
+      <path d="M50 27 C52.5 39.5 60.5 47.5 73 50 C60.5 52.5 52.5 60.5 50 73 C47.5 60.5 39.5 52.5 27 50 C39.5 47.5 47.5 39.5 50 27 Z" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="1.4"/>
+    </symbol>
+    <symbol id="ls-paus" viewBox="0 0 100 100">
+      <g transform="rotate(20 50 50)">
+        <rect x="44" y="13" width="12" height="80" rx="6" fill="currentColor"/>
+        <circle cx="37.5" cy="35" r="7.4" fill="currentColor"/><circle cx="62.5" cy="35" r="7.4" fill="currentColor"/>
+        <circle cx="37.5" cy="54" r="7.4" fill="currentColor"/><circle cx="62.5" cy="54" r="7.4" fill="currentColor"/>
+        <circle cx="38" cy="73" r="6.8" fill="currentColor"/><circle cx="62" cy="73" r="6.8" fill="currentColor"/>
+        <path d="M46.5 20 V86" stroke="rgba(255,255,255,.24)" stroke-width="2.2" stroke-linecap="round"/>
+      </g>
+    </symbol>
+    <symbol id="ls-rei" viewBox="0 0 100 150" preserveAspectRatio="xMidYMax meet">
+      <path d="M50 56 C36 56 28 64 24 78 L9 150 H91 L76 78 C72 64 64 56 50 56 Z" fill="var(--suit-dark)"/>
+      <path d="M50 57 C41 57 35 63 33 75 L27 150 H73 L67 75 C65 63 59 57 50 57 Z" fill="var(--suit)"/>
+      <path d="M50 64 L43 150 H57 Z" fill="rgba(255,246,226,.34)"/>
+      <path d="M50 64 V150" stroke="rgba(0,0,0,.22)" stroke-width="1.6"/>
+      <path d="M34 112 H66" stroke="var(--gold)" stroke-width="3.2"/>
+      <path d="M31 132 H69" stroke="var(--gold)" stroke-width="2.2" opacity=".8"/>
+      <path d="M32 64 C38 78 62 78 68 64 C72 70 74 76 73 81 C60 92 40 92 27 81 C26 76 28 70 32 64 Z" fill="#f8f0dd" stroke="var(--ink)" stroke-width="1.1"/>
+      <path d="M34 82 C40 88 60 88 66 82" fill="none" stroke="rgba(86,58,22,.35)" stroke-width="1.2"/>
+      <line x1="81" y1="64" x2="81" y2="147" stroke="var(--gold)" stroke-width="3.2" stroke-linecap="round"/>
+      <line x1="80" y1="64" x2="80" y2="147" stroke="rgba(0,0,0,.25)" stroke-width=".8"/>
+      <circle cx="81" cy="55" r="6.2" fill="var(--gold)" stroke="var(--ink)" stroke-width="1.3"/>
+      <circle cx="81" cy="55" r="2" fill="var(--suit)"/>
+      <path d="M69 70 C78 76 81 86 80 97" fill="none" stroke="var(--ink)" stroke-width="12.4" stroke-linecap="round"/>
+      <path d="M69 70 C78 76 81 86 80 97" fill="none" stroke="var(--suit)" stroke-width="9.2" stroke-linecap="round"/>
+      <path d="M76.5 91.5 L83 93.6" stroke="var(--gold)" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="80.5" cy="99" r="4.4" fill="var(--skin)" stroke="var(--ink)" stroke-width="1"/>
+      <path d="M31 70 C23 77 21 87 22 98" fill="none" stroke="var(--ink)" stroke-width="12.4" stroke-linecap="round"/>
+      <path d="M31 70 C23 77 21 87 22 98" fill="none" stroke="var(--suit)" stroke-width="9.2" stroke-linecap="round"/>
+      <path d="M18.2 96.2 L25.6 94.8" stroke="var(--gold)" stroke-width="2.8" stroke-linecap="round"/>
+      <circle cx="22" cy="101" r="4.3" fill="var(--skin)" stroke="var(--ink)" stroke-width="1"/>
+      <rect x="46" y="45" width="8" height="9" rx="2" fill="var(--skin)"/>
+      <circle cx="50" cy="32" r="10.6" fill="var(--skin)" stroke="var(--ink)" stroke-width="1.5"/>
+      <path d="M38.5 33 C38 40 40 45 44 48 L44 38 C42 36 41 34 40.5 32 Z" fill="#4a301c"/>
+      <path d="M61.5 33 C62 40 60 45 56 48 L56 38 C58 36 59 34 59.5 32 Z" fill="#4a301c"/>
+      <path d="M40 35 C41 44 45 49 50 51 C55 49 59 44 60 35 C58 40 54 42 50 42 C46 42 42 40 40 35 Z" fill="#4a301c"/>
+      <path d="M45 39 C47 41.4 49 41.4 50 39 C51 41.4 53 41.4 55 39" fill="none" stroke="#4a301c" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="46" cy="32" r="1.2" fill="var(--ink)"/><circle cx="54" cy="32" r="1.2" fill="var(--ink)"/>
+      <path d="M44.5 29.6 C46 28.7 47.6 28.7 49 29.4 M51 29.4 C52.4 28.7 54 28.7 55.5 29.6" fill="none" stroke="#4a301c" stroke-width="1.1" stroke-linecap="round"/>
+      <path d="M50 33 V36.6" stroke="var(--ink)" stroke-width="1.1" stroke-linecap="round"/>
+      <path d="M39 22 L36.5 8 L44 13.5 L50 4 L56 13.5 L63.5 8 L61 22 Z" fill="var(--gold)" stroke="var(--ink)" stroke-width="1.3" stroke-linejoin="round"/>
+      <circle cx="50" cy="11.5" r="1.8" fill="var(--suit)"/><circle cx="41.6" cy="15.5" r="1.5" fill="var(--suit)"/><circle cx="58.4" cy="15.5" r="1.5" fill="var(--suit)"/>
+      <rect x="39" y="20.4" width="22" height="4" rx="1.6" fill="var(--gold)" stroke="var(--ink)" stroke-width="1"/>
+      <circle cx="50" cy="101" r="8.6" fill="rgba(255,248,232,.94)" stroke="var(--ink)" stroke-width="1.2"/>
+      <path d="M50 95 L52 99 L56.2 99.6 L53 102.6 L53.9 106.8 L50 104.6 L46.1 106.8 L47 102.6 L43.8 99.6 L48 99 Z" fill="var(--gold)" stroke="var(--ink)" stroke-width=".5"/>
+    </symbol>
+    <symbol id="ls-dama" viewBox="0 0 100 150" preserveAspectRatio="xMidYMax meet">
+      <path d="M50 20 C38 20 32 30 32 42 C32 54 29 64 24 74 C30 80 38 80 42 84 L58 84 C62 80 70 80 76 74 C71 64 68 54 68 42 C68 30 62 20 50 20 Z" fill="#4a301c"/>
+      <path d="M36 96 H64 L84 150 H16 Z" fill="var(--suit)"/>
+      <path d="M50 98 L40 150 H60 Z" fill="rgba(255,246,226,.36)"/>
+      <path d="M30 128 H70 M24 138 H76" stroke="rgba(0,0,0,.2)" stroke-width="1.5"/>
+      <path d="M38 116 C35 126 32 138 30 150 M62 116 C65 126 68 138 70 150" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="1.4"/>
+      <path d="M50 58 C42 58 38 65 37 76 L36 96 H64 L63 76 C62 65 58 58 50 58 Z" fill="var(--suit)"/>
+      <path d="M44 64 L50 86 L56 64 Z" fill="rgba(255,246,226,.45)"/>
+      <path d="M41 63 C38 66 38 72 39 76 M59 63 C62 66 62 72 61 76" fill="none" stroke="var(--gold)" stroke-width="2.4" stroke-linecap="round"/>
+      <rect x="36" y="92.5" width="28" height="4.4" rx="1.5" fill="var(--gold)" stroke="var(--ink)" stroke-width=".8"/>
+      <path d="M62 67 C72 72 77 82 78 94" fill="none" stroke="var(--ink)" stroke-width="11.6" stroke-linecap="round"/>
+      <path d="M62 67 C72 72 77 82 78 94" fill="none" stroke="var(--suit)" stroke-width="8.6" stroke-linecap="round"/>
+      <path d="M73.5 87 L82.4 89.2" stroke="var(--gold)" stroke-width="2.8" stroke-linecap="round"/>
+      <circle cx="78" cy="97" r="4.2" fill="var(--skin)" stroke="var(--ink)" stroke-width="1"/>
+      <path d="M38 67 C28 72 24 82 23 94" fill="none" stroke="var(--ink)" stroke-width="11.6" stroke-linecap="round"/>
+      <path d="M38 67 C28 72 24 82 23 94" fill="none" stroke="var(--suit)" stroke-width="8.6" stroke-linecap="round"/>
+      <path d="M18.6 92 L27.2 91.4" stroke="var(--gold)" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="23" cy="97" r="4.2" fill="var(--skin)" stroke="var(--ink)" stroke-width="1"/>
+      <rect x="46" y="46" width="8" height="9" rx="2" fill="var(--skin)"/>
+      <circle cx="50" cy="33" r="10.4" fill="var(--skin)" stroke="var(--ink)" stroke-width="1.5"/>
+      <path d="M38 34 C37.5 24 43 17 50 17 C57 17 62.5 24 62 34 C59 27.5 55 25.6 50 25.6 C45 25.6 41 27.5 38 34 Z" fill="#4a301c"/>
+      <circle cx="46" cy="33.4" r="1.15" fill="var(--ink)"/><circle cx="54" cy="33.4" r="1.15" fill="var(--ink)"/>
+      <path d="M44 30.6 C45.4 29.8 47 29.8 48.2 30.4 M51.8 30.4 C53 29.8 54.6 29.8 56 30.6" fill="none" stroke="#4a301c" stroke-width="1" stroke-linecap="round"/>
+      <path d="M47.6 39 C49 40.4 51 40.4 52.4 39" fill="none" stroke="#9a1b22" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M41 24 L42.5 14 L47 18.5 L50 10.5 L53 18.5 L57.5 14 L59 24 Z" fill="var(--gold)" stroke="var(--ink)" stroke-width="1.2" stroke-linejoin="round"/>
+      <circle cx="50" cy="15.5" r="1.6" fill="#fff8ee"/><circle cx="43.8" cy="18.6" r="1.2" fill="var(--suit)"/><circle cx="56.2" cy="18.6" r="1.2" fill="var(--suit)"/>
+      <path d="M41 48 C45 53 55 53 59 48" fill="none" stroke="var(--gold)" stroke-width="2.2"/>
+      <circle cx="44" cy="51" r="1.3" fill="#fff8ee"/><circle cx="50" cy="53" r="1.4" fill="#fff8ee"/><circle cx="56" cy="51" r="1.3" fill="#fff8ee"/>
+      <line x1="78" y1="100" x2="82" y2="128" stroke="#2f6b3c" stroke-width="2.4"/>
+      <path d="M80 114 C76 112 73 112 70 114 C74 116 77 116 80 114 Z" fill="#2f6b3c"/>
+      <g transform="translate(78 95)">
+        <circle cx="0" cy="-5.6" r="3.7" fill="#fff6e4" stroke="#d9c7a8" stroke-width=".5"/><circle cx="5.6" cy="0" r="3.7" fill="#fff6e4" stroke="#d9c7a8" stroke-width=".5"/><circle cx="0" cy="5.6" r="3.7" fill="#fff6e4" stroke="#d9c7a8" stroke-width=".5"/><circle cx="-5.6" cy="0" r="3.7" fill="#fff6e4" stroke="#d9c7a8" stroke-width=".5"/>
+        <circle cx="0" cy="0" r="3" fill="var(--gold)" stroke="var(--ink)" stroke-width=".5"/>
+      </g>
+      <circle cx="50" cy="70" r="3.4" fill="var(--gold)" stroke="var(--ink)" stroke-width=".8"/>
+    </symbol>
+    <symbol id="ls-valete" viewBox="0 0 100 150" preserveAspectRatio="xMidYMax meet">
+      <line x1="82" y1="30" x2="78" y2="148" stroke="#6b4a28" stroke-width="3" stroke-linecap="round"/>
+      <path d="M82 28 C76 20 74 14 75 7 C82 11 86 18 87 26 Z" fill="var(--gold)" stroke="var(--ink)" stroke-width="1.1"/>
+      <path d="M36 62 C26 66 21 82 18 106 L34 112 C34 92 36 76 42 66 Z" fill="var(--suit-dark)"/>
+      <path d="M50 58 C42 58 36 64 34 75 L29 150 H71 L66 75 C64 64 58 58 50 58 Z" fill="var(--suit)"/>
+      <path d="M35 72 L67 118 L63 128 L31 82 Z" fill="rgba(255,247,230,.72)"/>
+      <rect x="32" y="101" width="36" height="5.6" rx="1" fill="var(--gold)" stroke="var(--ink)" stroke-width=".9"/>
+      <rect x="46" y="99" width="8" height="9.6" rx="1" fill="var(--ink)"/>
+      <circle cx="50" cy="90" r="1.5" fill="var(--gold)"/><circle cx="50" cy="95" r="1.5" fill="var(--gold)"/>
+      <path d="M64 67 C74 72 79 83 79 95" fill="none" stroke="var(--ink)" stroke-width="11.8" stroke-linecap="round"/>
+      <path d="M64 67 C74 72 79 83 79 95" fill="none" stroke="var(--suit)" stroke-width="8.8" stroke-linecap="round"/>
+      <path d="M75.4 90.6 L82.6 93.2" stroke="#f4e6c4" stroke-width="2.8" stroke-linecap="round"/>
+      <circle cx="79" cy="98" r="4.2" fill="var(--skin)" stroke="var(--ink)" stroke-width="1"/>
+      <path d="M36 68 C28 74 25 85 26 97" fill="none" stroke="var(--ink)" stroke-width="11.8" stroke-linecap="round"/>
+      <path d="M36 68 C28 74 25 85 26 97" fill="none" stroke="var(--suit)" stroke-width="8.8" stroke-linecap="round"/>
+      <path d="M22 95.4 L29.4 94.6" stroke="#f4e6c4" stroke-width="2.8" stroke-linecap="round"/>
+      <circle cx="26" cy="100" r="4.1" fill="var(--skin)" stroke="var(--ink)" stroke-width="1"/>
+      <rect x="46" y="46" width="8" height="9" rx="2" fill="var(--skin)"/>
+      <circle cx="50" cy="33" r="10.2" fill="var(--skin)" stroke="var(--ink)" stroke-width="1.5"/>
+      <path d="M39 34 C38 42 40 46 44 49 C42 44 42 39 43 35 Z" fill="#6a4a22"/>
+      <path d="M42 34.5 C43 27.5 46.5 24.6 50 24.6 C53.5 24.6 57 27.5 58 34.5 C55 29.4 53 28 50 28 C47 28 45 29.4 42 34.5 Z" fill="#6a4a22"/>
+      <path d="M36 27 C39 17 49 12 59 14.5 C65 16 67.5 21.5 66 26.5 C57 21.6 45 21.6 37 28 Z" fill="var(--gold)" stroke="var(--ink)" stroke-width="1.2"/>
+      <path d="M38 26.5 C42 22 47 19.4 53 18.2" fill="none" stroke="var(--ink)" stroke-width=".9"/>
+      <path d="M63 16 C73 5 86 6.5 92 12.5 C83 13 74 15.5 67 22.5 Z" fill="#fff6e4" stroke="var(--ink)" stroke-width="1"/>
+      <path d="M66 19 C74 12 82 10 88 11" fill="none" stroke="rgba(0,0,0,.25)" stroke-width=".8"/>
+      <circle cx="45.8" cy="34.4" r="1.15" fill="var(--ink)"/><circle cx="54.2" cy="34.4" r="1.15" fill="var(--ink)"/>
+      <path d="M44.2 32 C45.4 31.2 46.8 31.2 47.8 31.8 M52.2 31.8 C53.2 31.2 54.6 31.2 55.8 32" fill="none" stroke="#6a4a22" stroke-width="1" stroke-linecap="round"/>
+      <path d="M47.8 39.4 C49 41 51 41 52.2 39.4" fill="none" stroke="var(--ink)" stroke-width="1.3" stroke-linecap="round"/>
+      <circle cx="52" cy="79" r="5" fill="var(--gold)" stroke="var(--ink)" stroke-width=".9"/>
+      <circle cx="52" cy="79" r="2" fill="var(--suit)"/>
+    </symbol>
+    <symbol id="cl-copas" viewBox="0 0 100 100"><path d="M50 90 C22 67 8 49 8 33 C8 18 19 9 31 9 C40 9 47 14 50 21 C53 14 60 9 69 9 C81 9 92 18 92 33 C92 49 78 67 50 90 Z" fill="currentColor"/></symbol>
+    <symbol id="cl-espadas" viewBox="0 0 100 100"><path d="M50 4 C64 23 92 42 92 63 C92 77 81 88 68 88 C61 88 55 85 51 80 C51 87 53 93 59 97 H41 C47 93 49 87 49 80 C45 85 39 88 32 88 C19 88 8 77 8 63 C8 42 36 23 50 4 Z" fill="currentColor"/></symbol>
+    <symbol id="cl-ouros" viewBox="0 0 100 100"><path d="M50 3 L89 50 L50 97 L11 50 Z" fill="currentColor"/></symbol>
+    <symbol id="cl-paus" viewBox="0 0 100 100"><circle cx="50" cy="27" r="19" fill="currentColor"/><circle cx="27" cy="54" r="19" fill="currentColor"/><circle cx="73" cy="54" r="19" fill="currentColor"/><path d="M50 46 C58 58 64 74 73 95 H27 C36 74 42 58 50 46 Z" fill="currentColor"/></symbol>
   </defs>
 </svg>
 
@@ -1458,6 +1774,14 @@ button { font-family: inherit; color: inherit; }
           <span class="seg-thumb" aria-hidden="true"></span>
         </div>
         <p class="diff-hint" id="diff-hint"></p>
+
+        <div class="field-label style-label" id="style-label">Estilo das cartas</div>
+        <div class="seg seg-style" id="style-seg" role="radiogroup" aria-labelledby="style-label">
+          <button class="style-btn" type="button" data-style="classico" role="radio" aria-checked="true" tabindex="0" title="Baralho de mesa clássico" aria-label="Clássico, baralho de mesa">Clássico</button>
+          <button class="style-btn" type="button" data-style="lusitano" role="radio" aria-checked="false" tabindex="-1" title="Baralho português ilustrado" aria-label="Lusitano, baralho português ilustrado">Lusitano</button>
+          <button class="style-btn" type="button" data-style="clube" role="radio" aria-checked="false" tabindex="-1" title="Minimalista geométrico" aria-label="Clube, minimalista geométrico">Clube</button>
+          <span class="seg-thumb" aria-hidden="true"></span>
+        </div>
 
         <button id="btn-play" class="btn btn-primary btn-play" type="button">
           <span class="btn-play-label">Começar a partida</span>
@@ -1591,7 +1915,7 @@ button { font-family: inherit; color: inherit; }
 (function (root) {
   'use strict';
 
-  const VERSION = '1.0.0';
+  const VERSION = '1.1.0';
 
   const SUITS = [
     { id: 'copas', name: 'Copas', short: 'Copas' },
@@ -1705,13 +2029,11 @@ button { font-family: inherit; color: inherit; }
   }
 
   /* ---------- rules queries ---------- */
+  /* Free-suit variant (house rule): the follower may play ANY card, of any suit.
+     There is no obligation to follow the led suit; index 0..hand.length-1 are always legal. */
   function legalMoves(st, p) {
     const hand = st.hands[p];
-    const all = hand.map(function (_, i) { return i; });
-    if (!st.trick.length) return all;
-    const led = st.trick[0].card.s;
-    const follow = all.filter(function (i) { return hand[i].s === led; });
-    return follow.length ? follow : all;
+    return hand.map(function (_, i) { return i; });
   }
 
   function canSwap(st, p) {
@@ -1742,11 +2064,12 @@ button { font-family: inherit; color: inherit; }
   }
 
   function trickWinner(ledSuit, trump, cards) {
-    // cards: [{by, card}] in play order (2 cards)
+    // cards: [{by, card}] in play order (2 cards). Free-suit variant: the follower may discard
+    // any card; an off-suit card never wins unless it is a trump.
     const a = cards[0], b = cards[1];
     if (a.card.s === b.card.s) return strengthOf(a.card) > strengthOf(b.card) ? a.by : b.by;
     if (b.card.s === trump) return b.by;
-    return a.by; // a led; it is either trump or an off-suit that b could not/ did not trump
+    return a.by; // lead is trump, or an off-suit card that the follower did not (or could not) trump
   }
 
   /* ---------- play ---------- */
@@ -1756,7 +2079,7 @@ button { font-family: inherit; color: inherit; }
     const hand = st.hands[p];
     if (typeof idx !== 'number' || idx < 0 || idx >= hand.length) return fail('Carta inválida.');
     const legal = legalMoves(st, p);
-    if (legal.indexOf(idx) < 0) return fail('Você deve seguir o naipe.');
+    if (legal.indexOf(idx) < 0) return fail('Jogada inválida.');
     const card = hand[idx];
     hand.splice(idx, 1);
     st.seen.push(card.id);
@@ -1825,14 +2148,6 @@ button { font-family: inherit; color: inherit; }
   function beats(cand, opp, trump) {
     if (cand.s === opp.s) return strengthOf(cand) > strengthOf(opp);
     return cand.s === trump;
-  }
-
-  function followSuitOnly(st, p, c) {
-    // true if the led suit is present in hand and c is not that suit
-    if (!st.trick.length) return false;
-    const led = st.trick[0].card.s;
-    if (c.s === led) return false;
-    return st.hands[p].some(function (x) { return x.s === led; });
   }
 
   function winCost(c, trump) {
@@ -2277,6 +2592,9 @@ button { font-family: inherit; color: inherit; }
   };
   const LS_PREFS = 'bisca.prefs.v1';
   const LS_STATS = 'bisca.stats.v1';
+  const CARD_STYLE_LABEL = { classico: 'Clássico', lusitano: 'Lusitano', clube: 'Clube' };
+  const CARD_STYLE_ORDER = ['classico', 'lusitano', 'clube'];
+  const CARD_STYLE_SYMBOL = { lusitano: 'ls-', clube: 'cl-' };
 
   const PIP_LAYOUT = {
     'A': [[50, 50, 58]],
@@ -2291,7 +2609,7 @@ button { font-family: inherit; color: inherit; }
   let st = null;
   let SPEED = 1;
   const ui = {
-    screen: 'menu', busy: false, pending: null, difficulty: 'medio', muted: false,
+    screen: 'menu', busy: false, pending: null, difficulty: 'medio', muted: false, cardStyle: 'classico',
     kb: false, kbPending: false,
     trickSig: '', handSig: '', oppSig: '', viraSig: '', monteSig: '',
     prevHandIds: null, freshIds: null, recorded: false, viraTimer: 0, srLive: ''
@@ -2303,6 +2621,10 @@ button { font-family: inherit; color: inherit; }
   function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, Math.max(0, ms)); }); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function suitSvg(suit, cls) { return '<svg class="' + (cls || '') + '" aria-hidden="true"><use href="#si-' + suit + '"></use></svg>'; }
+  function suitSvgFor(style, suit, cls) {
+    const prefix = CARD_STYLE_SYMBOL[style] || 'si-';
+    return '<svg class="' + (cls || '') + '" aria-hidden="true"><use href="#' + prefix + suit + '"></use></svg>';
+  }
   function dots(n, total) { let s = ''; for (let i = 0; i < total; i++) s += '<i class="' + (i < n ? 'on' : '') + '"></i>'; return s; }
   function randomSeed() { return (Math.random() * 0xffffffff) >>> 0; }
   function prefersReducedMotion() {
@@ -2330,9 +2652,10 @@ button { font-family: inherit; color: inherit; }
 
   function cardEl(card, opts) {
     opts = opts || {};
+    const style = opts.style || ui.cardStyle || 'classico';
     const el = document.createElement('div');
-    el.className = 'card face suit-' + card.s + ' rank-' + card.r + (opts.cls ? ' ' + opts.cls : '');
-    el.dataset.id = card.id; el.dataset.r = card.r; el.dataset.s = card.s;
+    el.className = 'card face style-' + style + ' suit-' + card.s + ' rank-' + card.r + (opts.cls ? ' ' + opts.cls : '');
+    el.dataset.id = card.id; el.dataset.r = card.r; el.dataset.s = card.s; el.dataset.style = style;
     if (opts.decorative || opts.hidden) {
       el.setAttribute('aria-hidden', 'true');
     } else {
@@ -2340,14 +2663,60 @@ button { font-family: inherit; color: inherit; }
       el.setAttribute('aria-label', opts.label || cardAriaLabel(card, { trump: !!opts.trump }));
     }
     const rank = E.RANK[card.r].short;
+    const name = esc(E.RANK[card.r].name);
     const isCourt = card.r === 'R' || card.r === 'V' || card.r === 'D';
     let art;
+
+    if (style === 'lusitano') {
+      const icon = function (cls) { return suitSvgFor('lusitano', card.s, cls); };
+      if (isCourt) {
+        const fig = { R: 'rei', D: 'dama', V: 'valete' }[card.r];
+        art = '<div class="ls-court">' +
+          '<svg class="ls-figure" viewBox="0 0 100 150" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><use href="#ls-' + fig + '"></use></svg>' +
+          '<span class="ls-ribbon">' + name + '</span>' +
+          '</div>';
+      } else {
+        const layout = PIP_LAYOUT[card.r] || [];
+        art = '<span class="ls-ace-ring" aria-hidden="true"></span>' +
+          '<div class="ls-art' + (card.r === 'A' ? ' ls-ace' : ' ls-pips') + '">' + layout.map(function (p) {
+            return '<span class="pip" style="--x:' + p[0] + '%;--y:' + p[1] + '%;--w:' + (p[2] ? 56 : 22) + '%">' + icon('') + '</span>';
+          }).join('') + '</div>';
+      }
+      el.innerHTML = '<span class="ls-frame" aria-hidden="true"></span>' +
+        '<span class="idx tl"><span class="r">' + rank + '</span>' + icon('ico') + '</span>' + art +
+        '<span class="idx br"><span class="r">' + rank + '</span>' + icon('ico') + '</span>';
+      return el;
+    }
+
+    if (style === 'clube') {
+      const icon = function (cls) { return suitSvgFor('clube', card.s, cls); };
+      if (isCourt) {
+        art = '<div class="cl-court">' +
+          '<svg class="cl-crown" viewBox="0 0 100 60" aria-hidden="true"><path d="M8 50 L4 16 L28 32 L50 6 L72 32 L96 16 L92 50 Z" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/><path d="M10 54 H90" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>' +
+          '<span class="cl-letter">' + rank + '</span>' +
+          '<span class="cl-rule" aria-hidden="true"></span>' +
+          '<span class="cl-name">' + name + '</span>' +
+          '<span class="cl-suit" aria-hidden="true">' + icon('') + '</span>' +
+          '</div>';
+      } else {
+        const layout = PIP_LAYOUT[card.r] || [];
+        art = '<div class="cl-art' + (card.r === 'A' ? ' cl-ace' : ' cl-pips') + '">' + layout.map(function (p) {
+          return '<span class="pip" style="--x:' + p[0] + '%;--y:' + p[1] + '%;--w:' + (p[2] ? 48 : 21) + '%">' + icon('') + '</span>';
+        }).join('') + '</div>';
+      }
+      el.innerHTML = '<span class="cl-spine" aria-hidden="true"></span>' +
+        '<span class="idx tl"><span class="r">' + rank + '</span>' + icon('ico') + '</span>' + art +
+        '<span class="idx br"><span class="r">' + rank + '</span>' + icon('ico') + '</span>';
+      return el;
+    }
+
+    /* Clássico (default) */
     if (isCourt) {
       art = '<div class="court">' +
         '<svg class="court-crown" viewBox="0 0 100 60" aria-hidden="true"><path d="M8 50 L4 16 L28 32 L50 6 L72 32 L96 16 L92 50 Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M10 54 H90" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>' +
         '<span class="court-letter">' + rank + '</span>' +
         suitSvg(card.s, 'court-suit') +
-        '<span class="court-name">' + esc(E.RANK[card.r].name) + '</span>' +
+        '<span class="court-name">' + name + '</span>' +
         '</div>';
     } else {
       const layout = PIP_LAYOUT[card.r] || [];
@@ -2363,10 +2732,16 @@ button { font-family: inherit; color: inherit; }
   }
 
   function backEl(cls) {
+    const style = ui.cardStyle || 'classico';
     const el = document.createElement('div');
-    el.className = 'card back' + (cls ? ' ' + cls : '');
+    el.className = 'card back style-' + style + (cls ? ' ' + cls : '');
+    el.dataset.style = style;
     el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = '<span class="back-inner" aria-hidden="true"><i class="bk tl"></i><i class="bk tr"></i><i class="bk br"></i><i class="bk bl"></i></span>';
+    el.innerHTML = style === 'lusitano'
+      ? '<span class="back-ring" aria-hidden="true"></span>'
+      : (style === 'clube'
+        ? '<span class="back-dot" aria-hidden="true"></span>'
+        : '<span class="back-inner" aria-hidden="true"><i class="bk tl"></i><i class="bk tr"></i><i class="bk br"></i><i class="bk bl"></i></span>');
     return el;
   }
 
@@ -2385,10 +2760,11 @@ button { font-family: inherit; color: inherit; }
       const p = JSON.parse(localStorage.getItem(LS_PREFS) || '{}');
       if (p.difficulty && DIFF_LABEL[p.difficulty]) ui.difficulty = p.difficulty;
       if (p.muted) ui.muted = true;
+      if (p.cardStyle && CARD_STYLE_LABEL[p.cardStyle]) ui.cardStyle = p.cardStyle;
     } catch (e) { /* ignore */ }
   }
   function savePrefs() {
-    try { localStorage.setItem(LS_PREFS, JSON.stringify({ difficulty: ui.difficulty, muted: ui.muted })); } catch (e) { /* ignore */ }
+    try { localStorage.setItem(LS_PREFS, JSON.stringify({ difficulty: ui.difficulty, muted: ui.muted, cardStyle: ui.cardStyle })); } catch (e) { /* ignore */ }
   }
   function defaultStats() {
     return { w: 0, l: 0, streak: 0, best: 0, by: { facil: { w: 0, l: 0 }, medio: { w: 0, l: 0 }, dificil: { w: 0, l: 0 } } };
@@ -2458,8 +2834,32 @@ button { font-family: inherit; color: inherit; }
     if (!silent) A.play('click');
   }
 
+  function setCardStyle(style, silent) {
+    if (!CARD_STYLE_LABEL[style]) style = 'classico';
+    const changed = ui.cardStyle !== style;
+    ui.cardStyle = style;
+    const seg = $('#style-seg');
+    if (seg) {
+      seg.style.setProperty('--i', String(CARD_STYLE_ORDER.indexOf(style)));
+      $$('.style-btn', seg).forEach(function (b) {
+        const on = b.dataset.style === style;
+        b.setAttribute('aria-checked', on ? 'true' : 'false');
+        b.tabIndex = on ? 0 : -1;
+      });
+    }
+    savePrefs();
+    if (changed || ui.screen === 'menu') buildHeroFan();
+    if (st && changed) {
+      ui.trickSig = ''; ui.handSig = ''; ui.oppSig = ''; ui.viraSig = ''; ui.monteSig = '';
+      ui.prevHandIds = null;
+      render();
+    }
+    if (!silent) A.play('click');
+  }
+
   function renderMenu() {
     setDifficulty(ui.difficulty, true);
+    setCardStyle(ui.cardStyle, true);
     const rec = $('#menu-record');
     if (rec) {
       const s = loadStats();
@@ -2686,14 +3086,13 @@ button { font-family: inherit; color: inherit; }
       const idx = Number(b.dataset.idx);
       const card = hand[idx];
       b.disabled = !playable;
-      const illegalNow = playable && legal.indexOf(idx) < 0;
-      b.classList.toggle('illegal', illegalNow);
+      b.classList.remove('illegal');
       b.classList.toggle('unplayable', !playable);
-      if (card) b.setAttribute('aria-label', 'Jogar ' + cardAriaLabel(card, { trump: card.s === st.trump }) + (illegalNow ? ', indisponível: siga o naipe' : ''));
+      if (card) b.setAttribute('aria-label', 'Jogar ' + cardAriaLabel(card, { trump: card.s === st.trump }));
     });
 
     if (ui.kbPending && playable) {
-      const first = wrap.querySelector('.hand-card:not(.illegal):not(:disabled)') || wrap.querySelector('.hand-card:not(:disabled)');
+      const first = wrap.querySelector('.hand-card:not(:disabled)');
       if (first) { ui.kbPending = false; first.focus({ preventScroll: true }); }
     }
 
@@ -2705,10 +3104,8 @@ button { font-family: inherit; color: inherit; }
     if (hint) {
       hint.hidden = !playable || swapOn;
       if (playable && !swapOn) {
-        const legalNow = legal.length;
-        const handN = st.hands[0].length;
         const mouse = !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
-        hint.textContent = legalNow < handN ? 'Siga o naipe' : (mouse ? 'Clique numa carta para jogar' : 'Toque numa carta para jogar');
+        hint.textContent = mouse ? 'Clique numa carta para jogar' : 'Toque numa carta para jogar';
       }
     }
 
@@ -3067,7 +3464,7 @@ button { font-family: inherit; color: inherit; }
       '  <h3>A mesa</h3>' +
       '  <ol class="steps">' +
       '    <li><b>Distribuição:</b> três cartas para cada jogador. A carta seguinte é virada — a <b>vira</b> — e define o <b>naipe de trunfo</b> de toda a mão. Ela fica no fundo do monte e é a última a ser comprada.</li>' +
-      '    <li><b>Vaza:</b> quem abre joga qualquer carta. O outro <b>deve seguir o naipe</b>, se tiver; sem o naipe, pode jogar qualquer carta, inclusive trunfo.</li>' +
+      '    <li><b>Vaza:</b> quem abre joga qualquer carta. O outro também pode jogar <b>qualquer carta, de qualquer naipe</b> — não há obrigação de seguir o naipe. Para vencer, é preciso jogar um trunfo mais alto ou uma carta mais alta do naipe puxado.</li>' +
       '    <li><b>Quem leva:</b> o trunfo mais alto vence; sem trunfo, vence a carta mais alta do naipe puxado. O vencedor soma os pontos das duas cartas e abre a vaza seguinte.</li>' +
       '    <li><b>Compra:</b> depois de cada vaza, enquanto houver monte, quem venceu compra primeiro e o outro em seguida. São 20 vazas por mão.</li>' +
       '  </ol>' +
@@ -3183,8 +3580,7 @@ button { font-family: inherit; color: inherit; }
     const legal = E.legalMoves(st, 0);
     if (legal.indexOf(idx) < 0) {
       A.play('error');
-      const ledSuit = st.trick.length ? E.SUIT[st.trick[0].card.s].name : '';
-      toast('Siga o naipe da vaza' + (ledSuit ? ': ' + ledSuit : '') + '.');
+      toast('Jogada inválida.');
       if (cardBtn) shake(cardBtn);
       return false;
     }
@@ -3212,7 +3608,7 @@ button { font-family: inherit; color: inherit; }
   }
 
   function focusFirstPlayable() {
-    const b = $('#player-hand .hand-card:not(.illegal):not(:disabled)') || $('#player-hand .hand-card:not(:disabled)');
+    const b = $('#player-hand .hand-card:not(:disabled)');
     if (b) b.focus({ preventScroll: true });
   }
 
@@ -3267,6 +3663,24 @@ button { font-family: inherit; color: inherit; }
       setDifficulty(order[i]);
       $$('.seg-btn', seg)[i].focus();
     });
+
+    $$('.style-btn').forEach(function (b) {
+      b.addEventListener('click', function () { setCardStyle(b.dataset.style); });
+    });
+    const styleSeg = $('#style-seg');
+    if (styleSeg) {
+      styleSeg.addEventListener('keydown', function (ev) {
+        const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[ev.key];
+        let i = -1;
+        if (ev.key === 'Home') i = 0;
+        else if (ev.key === 'End') i = CARD_STYLE_ORDER.length - 1;
+        else if (step != null) i = (CARD_STYLE_ORDER.indexOf(ui.cardStyle) + step + CARD_STYLE_ORDER.length) % CARD_STYLE_ORDER.length;
+        if (i < 0) return;
+        ev.preventDefault();
+        setCardStyle(CARD_STYLE_ORDER[i]);
+        $$('.style-btn', styleSeg)[i].focus();
+      });
+    }
 
     $('#btn-play').addEventListener('click', function () { A.play('click'); startMatch({ difficulty: ui.difficulty }); });
     $('#btn-rules').addEventListener('click', openRules);
@@ -3375,6 +3789,7 @@ button { font-family: inherit; color: inherit; }
       const swap = $('#btn-swap');
       return {
         screen: ui.screen, busy: ui.busy, pending: !!ui.pending,
+        cardStyle: ui.cardStyle,
         modalOpen: modalState.open,
         modalTitle: (document.getElementById('modal-title') || {}).textContent || null,
         handCount: $$('#player-hand .hand-card').length,
@@ -3387,6 +3802,7 @@ button { font-family: inherit; color: inherit; }
       };
     },
     speed: function (s) { SPEED = s == null ? 0 : s; return SPEED; },
+    setStyle: function (s) { setCardStyle(s, true); return ui.cardStyle; },
     play: async function (idx) { await humanPlay(idx, $('#player-hand .hand-card[data-idx="' + idx + '"]')); return st ? E.cloneState(st) : null; },
     playBtn: async function (idx) { const b = $('#player-hand .hand-card[data-idx="' + idx + '"]'); return await humanPlay(idx, b); },
     swap: function () { doSwap(); return st ? E.cloneState(st) : null; },

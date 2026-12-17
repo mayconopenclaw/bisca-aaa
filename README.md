@@ -11,13 +11,24 @@ desenhadas em CSS/SVG e os sons são sintetizados em WebAudio.
 ## Regras implementadas
 - Baralho de 40 cartas: **A, 7, R, V, D, 6, 5, 4, 3, 2** em Copas, Espadas, Ouros e Paus.
 - Noves: 3 cartas para cada jogador; a próxima é a **vira** (define o trunfo e é a última comprada).
-- Vaza: obrigatório seguir o naipe; trunfo mais alto vence; senão a maior do naipe puxado.
+- Vaza (regra da casa — naipe livre): quem responde pode jogar **qualquer carta, de qualquer naipe**
+  (não há obrigação de seguir o naipe); trunfo mais alto vence; senão a maior do naipe puxado.
 - Pontos: A=11, 7=10, R=4, V=3, D=2 → **120 por mão**; 20 vazas por mão.
 - Após a vaza, o vencedor compra primeiro, o outro depois (vira por último).
 - **Troca do 2 pela vira**: quem tem o 2 do trunfo troca pela vira na sua vez enquanto o monte
   tiver mais de uma carta; o 2 vira a nova vira e o trunfo não muda.
 - Quedas: 61–90 = 1 · 91–119 = 2 · 120 = 3 · 60–60 = ninguém. Partida até **3 quedas**.
 - Dificuldades: **Fácil**, **Médio**, **Difícil** (IA por heurística e Monte Carlo determinizado).
+
+## Estilos de cartas
+O menu tem o seletor **Estilo das cartas** (Clássico · Lusitano · Clube), com prévia ao vivo
+no leque de cartas do menu. A escolha fica salva em `bisca.prefs.v1` (`cardStyle`) e vale para
+mãos, vazas, vira, monte e versos:
+- **Clássico** — baralho de mesa: painel de corte com letra e coroa, naipes franceses.
+- **Lusitano** — baralho português ilustrado: papel envelhecido, naipes cálice/espada/moeda/bastão,
+  figuras de Rei, Dama e Valete em painel em arco com fita de nome, verso vinho.
+- **Clube** — minimalista: branco, faixa lateral colorida, naipes planos, corte tipográfico
+  (coroa + letra + nome) e verso branco com losangos esmeralda.
 
 ## Desenvolvimento
 ```
@@ -29,6 +40,9 @@ src/index.tpl.html shell com {{CSS}} / {{JS}}
 build.py           concatena e inembutura → dist/bisca-<tag>.html
 tests/engine.test.js   regras, fuzz e equilíbrio da IA (Node)
 tests/play.js          fluxo completo, mobile, teclado, erros de console (Playwright)
+tests/a11y.js          acessibilidade: alvos, contraste, foco, viewports (Playwright)
+tests/card-styles.js   seletor e render dos 3 estilos de carta (Playwright)
+tests/shots-styles.js  galeria dos 3 estilos (menu/jogo/mobile)
 tests/shots.js         galeria de screenshots (reviews/<tag>/)
 ```
 ```
@@ -36,6 +50,8 @@ python3 build.py <tag>
 node tests/engine.test.js
 export NODE_PATH=$(npm root -g)
 node tests/play.js dist/bisca-<tag>.html <tag>
+node tests/a11y.js dist/bisca-<tag>.html <tag>
+node tests/card-styles.js dist/bisca-<tag>.html <tag>
 node tests/shots.js dist/bisca-<tag>.html <tag>
 ```
 

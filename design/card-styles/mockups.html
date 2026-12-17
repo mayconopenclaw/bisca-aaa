@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Bisca — propostas de estilo de cartas</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #05130e; }
+  body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  .board {
+    position: relative; width: 1440px; height: 900px; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 40px 56px;
+    color: #f4ecd9;
+    background:
+      radial-gradient(120% 90% at 50% 30%, #17573f 0%, #0f3f2e 26%, #0a2c21 52%, #061c14 78%, #030f0a 100%);
+  }
+  .board::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    box-shadow: inset 0 0 180px 30px rgba(0,0,0,.62);
+    background:
+      radial-gradient(46% 34% at 50% 26%, rgba(245,222,170,.13), transparent 68%),
+      radial-gradient(90% 60% at 50% 112%, rgba(0,0,0,.5), transparent 70%);
+  }
+  .board::after {
+    content: ""; position: absolute; inset: 22px; border-radius: 34px;
+    border: 1px solid rgba(217,180,106,.14); pointer-events: none;
+  }
+  .head { position: relative; z-index: 2; display: flex; align-items: flex-start; justify-content: space-between; gap: 30px; }
+  .kicker { font-size: 12.5px; letter-spacing: .24em; text-transform: uppercase; color: rgba(242,219,160,.9); font-weight: 650; }
+  .kicker i { display: inline-block; width: 5px; height: 5px; margin: 0 10px 2px; background: rgba(242,219,160,.6); transform: rotate(45deg); }
+  h1 { margin: 8px 0 4px; font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif; font-size: 66px; line-height: .95; font-weight: 700; letter-spacing: .01em;
+       background: linear-gradient(180deg, #fff3d2 0%, #ecd191 38%, #c9a258 64%, #f0dba4 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 8px 18px rgba(0,0,0,.5)); }
+  .tag { font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif; font-style: italic; font-size: 18px; color: rgba(244,236,217,.78); margin: 0; max-width: 780px; }
+  .seg-mock { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(4,18,12,.55); border: 1px solid rgba(217,180,106,.24); margin-top: 6px; flex: none; }
+  .seg-mock span { padding: 8px 16px; border-radius: 999px; font-size: 12px; font-weight: 650; letter-spacing: .04em; color: rgba(244,236,217,.6); }
+  .seg-mock span.on { background: linear-gradient(180deg, #f2dba0, #cba55f); color: #1d1607; box-shadow: 0 4px 10px rgba(0,0,0,.35); }
+  .seg-cap { font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: rgba(244,236,217,.62); text-align: right; margin-top: 8px; }
+
+  .row { --cw: 200px; position: relative; z-index: 2; display: flex; justify-content: center; align-items: flex-end; gap: 22px; margin-top: 36px; }
+  .slot { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .slot .lab { font-size: 12.5px; letter-spacing: .1em; text-transform: uppercase; color: rgba(246,238,220,.9); font-weight: 650; white-space: nowrap; }
+  .scale-wrap { position: relative; z-index: 2; display: flex; align-items: center; gap: 22px; margin-top: 34px; padding-top: 22px; border-top: 1px solid rgba(217,180,106,.14); }
+  .scale { display: flex; gap: 12px; align-items: center; }
+  .scale-cap { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: rgba(244,236,217,.72); max-width: 330px; line-height: 1.65; }
+  .notes { margin-left: auto; display: flex; gap: 9px; flex-wrap: wrap; justify-content: flex-end; max-width: 790px; }
+  .note { font-size: 13px; letter-spacing: .01em; color: rgba(246,238,220,.88); padding: 9px 15px; border-radius: 999px; border: 1px solid rgba(217,180,106,.28); background: rgba(4,18,12,.42); white-space: nowrap; }
+  .note b { color: #f2dba0; font-weight: 650; }
+
+  /* ============ BASE CARD ============ */
+  .card { position: relative; flex: none; width: var(--cw); height: calc(var(--cw) * 1.42); border-radius: calc(var(--cw) * .085); overflow: hidden; font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif; }
+  .card .idx { position: absolute; z-index: 4; display: flex; flex-direction: column; align-items: center; line-height: 1; font-weight: 700; }
+  .card .idx .ico { display: block; }
+  .card .idx .ico svg { display: block; width: 100%; height: 100%; }
+  .card .mc-suit svg { display: block; width: 100%; height: auto; }
+  .card .idx.br { transform: rotate(180deg); }
+  .card .art { position: absolute; z-index: 1; }
+  .pip { position: absolute; left: var(--x); top: var(--y); width: var(--w, 23%); transform: translate(-50%, -50%) rotate(var(--rot, 0deg)); color: var(--suit); }
+  .pip svg { display: block; width: 100%; height: auto; }
+
+  /* ============ MODELO B — LUSITANO ============ */
+  .card.lusi {
+    --ink: #2b1b0d; --paper: #f5ead0; --gold: #bd8f3c; --skin: #efd2ab; --suit: #9a1b22;
+    background:
+      radial-gradient(120% 90% at 18% 0%, rgba(255,255,255,.5), transparent 45%),
+      repeating-linear-gradient(0deg, rgba(110,80,35,.035) 0 1px, transparent 1px 4px),
+      linear-gradient(158deg, #f9f0da 0%, #f2e4c5 55%, #e8d4ab 100%);
+    box-shadow:
+      0 0 0 1px rgba(92,63,26,.55) inset,
+      0 0 44px rgba(115,80,28,.2) inset,
+      0 22px 36px -18px rgba(0,0,0,.8), 0 4px 9px rgba(0,0,0,.38);
+    color: var(--ink);
+  }
+  .card.lusi.s-copas { --suit: #9a1b22; --suit-dark: #6d1016; }
+  .card.lusi.s-espadas { --suit: #1d3d68; --suit-dark: #122a4a; }
+  .card.lusi.s-ouros { --suit: #946410; --suit-dark: #654307; }
+  .card.lusi.s-paus { --suit: #1e5231; --suit-dark: #123a22; }
+  .card.lusi .frame { position: absolute; inset: 3.4%; border: 1.6px solid rgba(86,58,22,.55); border-radius: calc(var(--cw)*.045); pointer-events: none; }
+  .card.lusi .frame::before { content: ""; position: absolute; inset: 3.2%; border: 1px solid rgba(86,58,22,.22); border-radius: calc(var(--cw)*.03); }
+  .card.lusi .frame::after {
+    content: ""; position: absolute; inset: 0;
+    background:
+      radial-gradient(circle at 0 0, rgba(86,58,22,.6) 0 2.2px, transparent 2.6px),
+      radial-gradient(circle at 100% 0, rgba(86,58,22,.6) 0 2.2px, transparent 2.6px),
+      radial-gradient(circle at 0 100%, rgba(86,58,22,.6) 0 2.2px, transparent 2.6px),
+      radial-gradient(circle at 100% 100%, rgba(86,58,22,.6) 0 2.2px, transparent 2.6px);
+  }
+  .card.lusi .idx { color: var(--suit); text-shadow: 0 1px 0 rgba(255,250,235,.6); }
+  .card.lusi .idx .r { font-size: calc(var(--cw) * .2); letter-spacing: 0; }
+  .card.lusi .idx .ico { width: calc(var(--cw) * .15); height: calc(var(--cw) * .15); margin-top: calc(var(--cw) * .012); }
+  .card.lusi .idx.tl { top: calc(var(--cw) * .088); left: calc(var(--cw) * .068); }
+  .card.lusi .idx.br { bottom: calc(var(--cw) * .088); right: calc(var(--cw) * .068); }
+  .card.lusi .art { inset: calc(var(--cw) * .245) calc(var(--cw) * .16) calc(var(--cw) * .2); }
+  .card.lusi .art.pips { inset: calc(var(--cw) * .255) calc(var(--cw) * .175) calc(var(--cw) * .215); }
+
+  .card.lusi .lusi-ace-ring {
+    position: absolute; width: 62%; aspect-ratio: 1; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    border-radius: 50%; border: 1.4px solid rgba(86,58,22,.4);
+    box-shadow: 0 0 0 4px rgba(255,248,230,.35), inset 0 0 0 3px rgba(255,248,230,.35), inset 0 0 0 4px rgba(86,58,22,.16);
+  }
+  .card.lusi .lusi-ace-ring::before { content: ""; position: absolute; inset: 9%; border-radius: 50%; border: 1px dashed rgba(86,58,22,.28); }
+
+  .card.lusi .court {
+    position: absolute; inset: calc(var(--cw) * .115) calc(var(--cw) * .155) calc(var(--cw) * .12);
+    border: 1.6px solid rgba(86,58,22,.55);
+    border-radius: 48% 48% calc(var(--cw) * .04) calc(var(--cw) * .04) / 17% 17% calc(var(--cw) * .04) calc(var(--cw) * .04);
+    background:
+      radial-gradient(90% 60% at 50% 0%, rgba(255,250,235,.7), transparent 62%),
+      repeating-linear-gradient(0deg, rgba(86,58,22,.05) 0 1px, transparent 1px 5px),
+      linear-gradient(180deg, #efe0c0 0%, #e6d2a9 100%);
+    overflow: hidden;
+  }
+  .card.lusi .court::before {
+    content: ""; position: absolute; inset: 5px; border: 1px solid rgba(86,58,22,.28);
+    border-radius: 48% 48% 4px 4px / 17% 17% 4px 4px;
+  }
+  .card.lusi .court::after {
+    content: ""; position: absolute; left: 50%; top: 4.6%; width: 6.5%; aspect-ratio: 1;
+    transform: translateX(-50%) rotate(45deg);
+    background: rgba(189,143,60,.5); border: 1px solid rgba(86,58,22,.55);
+    box-shadow: 0 0 0 2px rgba(240,226,196,.9), 0 0 0 3px rgba(86,58,22,.22);
+  }
+  .card.lusi .court .figure { position: absolute; left: 6%; right: 6%; bottom: -1.5%; width: 88%; height: 113%; }
+  .card.lusi .court .ribbon {
+    position: absolute; left: 50%; bottom: 2.6%; transform: translateX(-50%);
+    background: linear-gradient(180deg, #3a2413, #2b1b0d);
+    color: #f6e8c6; border: 1px solid rgba(189,143,60,.8);
+    font-size: calc(var(--cw) * .072); letter-spacing: .16em; text-transform: uppercase; font-weight: 700;
+    padding: .28em .85em .26em; border-radius: 2px; white-space: nowrap; line-height: 1;
+    box-shadow: 0 2px 5px rgba(0,0,0,.35);
+  }
+  .card.lusi .court .ribbon::before, .card.lusi .court .ribbon::after {
+    content: ""; position: absolute; top: 18%; width: 9px; height: 64%;
+    background: #2b1b0d; border: 1px solid rgba(189,143,60,.6); z-index: -1;
+  }
+  .card.lusi .court .ribbon::before { left: -8px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 45% 50%); }
+  .card.lusi .court .ribbon::after { right: -8px; clip-path: polygon(0 0, 100% 0, 55% 50%, 100% 100%, 0 100%); }
+
+  /* Lusitano back */
+  .card.lusi.back {
+    background:
+      radial-gradient(circle at 50% 50%, rgba(245,225,180,.14) 0 30%, transparent 31%),
+      repeating-linear-gradient(45deg, rgba(222,190,128,.2) 0 1.6px, transparent 1.6px 13px),
+      repeating-linear-gradient(-45deg, rgba(222,190,128,.2) 0 1.6px, transparent 1.6px 13px),
+      repeating-linear-gradient(45deg, #6e2026 0 7px, #5d1a20 7px 14px);
+    box-shadow: inset 0 0 0 calc(var(--cw)*.03) #4a1318, inset 0 0 0 calc(var(--cw)*.03 + 1.5px) rgba(232,200,140,.9), 0 22px 36px -18px rgba(0,0,0,.8), 0 4px 9px rgba(0,0,0,.38);
+    color: #ecd49a;
+  }
+  .card.lusi.back::before {
+    content: ""; position: absolute; inset: 8%;
+    border-radius: 50% 50% 46% 46% / 20% 20% 20% 20%;
+    border: 1.5px solid rgba(236,212,154,.55);
+    box-shadow: inset 0 0 0 4px rgba(74,19,24,.55), inset 0 0 0 5px rgba(236,212,154,.35);
+  }
+  .card.lusi.back::after {
+    content: "B"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-weight: 700;
+    font-size: calc(var(--cw) * .34); color: rgba(245,225,180,.95);
+    text-shadow: 0 0 16px rgba(245,225,180,.3), 0 1px 0 rgba(0,0,0,.5);
+  }
+  .card.lusi.back .back-ring { position: absolute; inset: 24%; border-radius: 50%; border: 1px solid rgba(236,212,154,.5); background: radial-gradient(circle at 50% 50%, rgba(74,19,24,.86) 0 56%, transparent 58%); }
+
+  /* ============ MODELO C — CLUBE ============ */
+  .card.mini {
+    --ink: #1a1a1a; --suit: #d62839; --tint: #fbe9ea;
+    background: linear-gradient(165deg, #ffffff 0%, #faf8f3 70%, #f2efe7 100%);
+    box-shadow: 0 0 0 1px rgba(20,25,22,.1) inset, 0 22px 36px -18px rgba(0,0,0,.8), 0 4px 9px rgba(0,0,0,.35);
+    color: var(--suit);
+  }
+  .card.mini.s-copas { --suit: #d62839; --tint: #fdeced; }
+  .card.mini.s-espadas { --suit: #1b3f97; --tint: #ebf0fd; }
+  .card.mini.s-ouros { --suit: #8a5604; --tint: #f8efdc; }
+  .card.mini.s-paus { --suit: #0d7a55; --tint: #e7f5ef; }
+  .card.mini .spine { position: absolute; left: 0; top: 0; bottom: 0; width: 5.5%; background: var(--suit); }
+  .card.mini .idx.tl { top: calc(var(--cw) * .068); left: calc(var(--cw) * .105); align-items: flex-start; }
+  .card.mini .idx.br { bottom: calc(var(--cw) * .068); right: calc(var(--cw) * .085); align-items: flex-end; }
+  .card.mini .idx .r { font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif; font-weight: 800; font-size: calc(var(--cw) * .205); letter-spacing: -.05em; line-height: .86; }
+  .card.mini .idx .ico { width: calc(var(--cw) * .15); height: calc(var(--cw) * .15); margin-top: calc(var(--cw) * .025); }
+  .card.mini .art.pips { inset: calc(var(--cw) * .27) calc(var(--cw) * .2) calc(var(--cw) * .225) calc(var(--cw) * .215); }
+  .card.mini .art.ace { inset: calc(var(--cw) * .2) calc(var(--cw) * .18) calc(var(--cw) * .18) calc(var(--cw) * .165); }
+  .card.mini .pip { --w: 22%; }
+  .card.mini .ace-pip { --w: 48%; }
+  .card.mini .mini-court {
+    position: absolute; inset: calc(var(--cw) * .085) calc(var(--cw) * .075) calc(var(--cw) * .085) calc(var(--cw) * .125);
+    border-radius: calc(var(--cw) * .07); background: linear-gradient(170deg, var(--tint), #ffffff 120%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--cw) * .014);
+    box-shadow: 0 0 0 1px rgba(20,25,22,.06) inset;
+  }
+  .card.mini .mc-crown { width: 30%; height: auto; color: var(--suit); opacity: .95; }
+  .card.mini .mc-letter { font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif; font-weight: 800; letter-spacing: -.06em; font-size: calc(var(--cw) * .46); line-height: .82; color: var(--suit); }
+  .card.mini .mc-rule { width: 34%; height: 2px; background: var(--suit); opacity: .55; margin: calc(var(--cw) * .012) 0; }
+  .card.mini .mc-name { font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif; font-weight: 750; font-size: calc(var(--cw) * .074); letter-spacing: .22em; color: var(--suit); text-transform: uppercase; padding-left: .22em; }
+  .card.mini .mc-suit { width: 26%; height: auto; margin-top: calc(var(--cw) * .022); color: var(--suit); }
+  /* Clube back */
+  .card.mini.back {
+    background: linear-gradient(165deg, #ffffff 0%, #f7f4ec 70%, #efebe0 100%);
+    box-shadow: 0 0 0 1px rgba(20,25,22,.12) inset, 0 0 0 calc(var(--cw)*.032) #e9e4d6 inset, 0 0 0 calc(var(--cw)*.032 + 2px) #1a6a4f inset, 0 22px 36px -18px rgba(0,0,0,.8), 0 4px 9px rgba(0,0,0,.35);
+    color: #1a6a4f;
+  }
+  .card.mini.back::before, .card.mini.back::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: 54%; aspect-ratio: 1; transform: translate(-50%, -50%) rotate(45deg);
+    border: 2.6px solid #1a6a4f; background: linear-gradient(135deg, rgba(26,106,79,.12), rgba(26,106,79,0) 65%);
+  }
+  .card.mini.back::after { width: 34%; border-color: rgba(26,106,79,.55); background: none; }
+  .card.mini.back .back-dot { position: absolute; left: 50%; top: 50%; width: 12%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: #b98a2f; }
+  .card.mini.back .back-b { position: absolute; left: 0; right: 0; bottom: 9%; text-align: center; font-family: ui-sans-serif, system-ui, sans-serif; font-weight: 800; font-size: calc(var(--cw) * .078); letter-spacing: .34em; color: #1a6a4f; padding-left: .34em; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs>
+    <!-- ===== Lusitano suits ===== -->
+    <symbol id="lb-copas" viewBox="0 0 100 100">
+      <path d="M22 17 C22 41 34 55 50 58 C66 55 78 41 78 17 Z" fill="currentColor"/>
+      <path d="M14 17 H86" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>
+      <rect x="46.5" y="58" width="7" height="23" fill="currentColor"/>
+      <path d="M50 58 C43 64 43 73 50 78 C57 73 57 64 50 58 Z" fill="currentColor"/>
+      <ellipse cx="50" cy="85" rx="24" ry="6.6" fill="currentColor"/>
+      <path d="M31 27 C34 39 41 46 49 49" fill="none" stroke="rgba(255,255,255,.34)" stroke-width="3" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="lb-espadas" viewBox="0 0 100 100">
+      <path d="M50 3 L60 22 L56 60 L44 60 L40 22 Z" fill="currentColor"/>
+      <path d="M50 7 V57" stroke="rgba(255,255,255,.32)" stroke-width="2"/>
+      <path d="M23 61 C31 68 40 69 46 64 V70 H54 V64 C60 69 69 68 77 61 C71 74 61 79 50 79 C39 79 29 74 23 61 Z" fill="currentColor"/>
+      <rect x="46" y="69" width="8" height="17" fill="currentColor"/>
+      <circle cx="50" cy="90" r="6.2" fill="currentColor"/>
+      <circle cx="50" cy="90" r="2" fill="rgba(255,255,255,.4)"/>
+    </symbol>
+    <symbol id="lb-ouros" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="37" fill="none" stroke="currentColor" stroke-width="8"/>
+      <circle cx="50" cy="50" r="25" fill="none" stroke="currentColor" stroke-width="3.6"/>
+      <path d="M50 27 C52.5 39.5 60.5 47.5 73 50 C60.5 52.5 52.5 60.5 50 73 C47.5 60.5 39.5 52.5 27 50 C39.5 47.5 47.5 39.5 50 27 Z" fill="currentColor"/>
+      <circle cx="50" cy="50" r="5.4" fill="currentColor"/>
+      <path d="M50 27 C52.5 39.5 60.5 47.5 73 50 C60.5 52.5 52.5 60.5 50 73 C47.5 60.5 39.5 52.5 27 50 C39.5 47.5 47.5 39.5 50 27 Z" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="1.4"/>
+    </symbol>
+    <symbol id="lb-paus" viewBox="0 0 100 100">
+      <g transform="rotate(20 50 50)">
+        <rect x="44" y="13" width="12" height="80" rx="6" fill="currentColor"/>
+        <circle cx="37.5" cy="35" r="7.4" fill="currentColor"/><circle cx="62.5" cy="35" r="7.4" fill="currentColor"/>
+        <circle cx="37.5" cy="54" r="7.4" fill="currentColor"/><circle cx="62.5" cy="54" r="7.4" fill="currentColor"/>
+        <circle cx="38" cy="73" r="6.8" fill="currentColor"/><circle cx="62" cy="73" r="6.8" fill="currentColor"/>
+        <path d="M46.5 20 V86" stroke="rgba(255,255,255,.24)" stroke-width="2.2" stroke-linecap="round"/>
+      </g>
+    </symbol>
+
+    <!-- ===== Lusitano court figures ===== -->
+    <symbol id="lb-rei" viewBox="0 0 100 150" preserveAspectRatio="xMidYMax meet">
+      <path d="M50 56 C36 56 28 64 24 78 L9 150 H91 L76 78 C72 64 64 56 50 56 Z" fill="var(--suit-dark)"/>
+      <path d="M50 57 C41 57 35 63 33 75 L27 150 H73 L67 75 C65 63 59 57 50 57 Z" fill="var(--suit)"/>
+      <path d="M50 64 L43 150 H57 Z" fill="rgba(255,246,226,.34)"/>
+      <path d="M50 64 V150" stroke="rgba(0,0,0,.22)" stroke-width="1.6"/>
+      <path d="M34 112 H66" stroke="var(--gold)" stroke-width="3.2"/>
+      <path d="M31 132 H69" stroke="var(--gold)" stroke-width="2.2" opacity=".8"/>
+      <path d="M32 64 C38 78 62 78 68 64 C72 70 74 76 73 81 C60 92 40 92 27 81 C26 76 28 70 32 64 Z" fill="#f8f0dd" stroke="var(--ink)" stroke-width="1.1"/>
+      <path d="M34 82 C40 88 60 88 66 82" fill="none" stroke="rgba(86,58,22,.35)" stroke-width="1.2"/>
+      <line x1="81" y1="64" x2="81" y2="147" stroke="var(--gold)" stroke-width="3.2" stroke-linecap="round"/>
+      <line x1="80" y1="64" x2="80" y2="147" stroke="rgba(0,0,0,.25)" stroke-width=".8"/>
+      <circle cx="81" cy="55" r="6.2" fill="var(--gold)" stroke="var(--ink)" stroke-width="1.3"/>
+      <circle cx="81" cy="55" r="2" fill="var(--suit)"/>
+      <path d="M69 70 C78 76 81 86 80 97" fill="none" stroke="var(--ink)" stroke-width="12.4" stroke-linecap="round"/>
+      <path d="M69 70 C78 76 81 86 80 97" fill="none" stroke="var(--suit)" stroke-width="9.2" stroke-linecap="round"/>
+      <path d="M76.5 91.5 L83 93.6" stroke="var(--gold)" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="80.5" cy="99" r="4.4" fill="var(--skin)" stroke="var(--ink)" stroke-width="1"/>
+      <path d="M31 70 C23 77 21 87 22 98" fill="none" stroke="var(--ink)" stroke-width="12.4" stroke-linecap="round"/>
+      <path d="M31 70 C23 77 21 87 22 98" fill="none" stroke="var(--suit)" stroke-width="9.2" stroke-linecap="round"/>
+      <path d="M18.2 96.2 L25.6 94.8" stroke="var(--gold)" stroke-width="2.8" stroke-linecap="round"/>
+      <circle cx="22" cy="101" r="4.3" fill="var(--skin)" stroke="var(--ink)" stroke-width="1"/>
+      <rect x="46" y="45" width="8" height="9" rx="2" fill="var(--skin)"/>
+      <circle cx="50" cy="32" r="10.6" fill="var(--skin)" stroke="var(--ink)" stroke-width="1.5"/>
+      <path d="M38.5 33 C38 40 40 45 44 48 L44 38 C42 36 41 34 40.5 32 Z" fill="#4a301c"/>
+      <path d="M61.5 33 C62 40 60 45 56 48 L56 38 C58 36 59 34 59.5 32 Z" fill="#4a301c"/>
+      <path d="M40 35 C41 44 45 49 50 51 C55 49 59 44 60 35 C58 40 54 42 50 42 C46 42 42 40 40 35 Z" fill="#4a301c"/>
+      <path d="M45 39 C47 41.4 49 41.4 50 39 C51 41.4 53 41.4 55 39" fill="none" stroke="#4a301c" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="46" cy="32" r="1.2" fill="var(--ink)"/><circle cx="54" cy="32" r="1.2" fill="var(--ink)"/>
+      <path d="M44.5 29.6 C46 28.7 47.6 28.7 49 29.4 M51 29.4 C52.4 28.7 54 28.7 55.5 29.6" fill="none" stroke="#4a301c" stroke-width="1.1" stroke-linecap="round"/>
+      <path d="M50 33 V36.6" stroke="var(--ink)" stroke-width="1.1" stroke-linecap="round"/>
+      <path d="M39 22 L36.5 8 L44 13.5 L50 4 L56 13.5 L63.5 8 L61 22 Z" fill="var(--gold)" stroke="var(--ink)" stroke-width="1.3" stroke-linejoin="round"/>
+      <circle cx="50" cy="11.5" r="1.8" fill="var(--suit)"/><circle cx="41.6" cy="15.5" r="1.5" fill="var(--suit)"/><circle cx="58.4" cy="15.5" r="1.5" fill="var(--suit)"/>
+      <rect x="39" y="20.4" width="22" height="4" rx="1.6" fill="var(--gold)" stroke="var(--ink)" stroke-width="1"/>
+      <circle cx="50" cy="101" r="8.6" fill="rgba(255,248,232,.94)" stroke="var(--ink)" stroke-width="1.2"/>
+      <path d="M50 95 L52 99 L56.2 99.6 L53 102.6 L53.9 106.8 L50 104.6 L46.1 106.8 L47 102.6 L43.8 99.6 L48 99 Z" fill="var(--gold)" stroke="var(--ink)" stroke-width=".5"/>
+    </symbol>
+
+    <symbol id="lb-dama" viewBox="0 0 100 150" preserveAspectRatio="xMidYMax meet">
+      <path d="M50 20 C38 20 32 30 32 42 C32 54 29 64 24 74 C30 80 38 80 42 84 L58 84 C62 80 70 80 76 74 C71 64 68 54 68 42 C68 30 62 20 50 20 Z" fill="#4a301c"/>
+      <path d="M36 96 H64 L84 150 H16 Z" fill="var(--suit)"/>
+      <path d="M50 98 L40 150 H60 Z" fill="rgba(255,246,226,.36)"/>
+      <path d="M30 128 H70 M24 138 H76" stroke="rgba(0,0,0,.2)" stroke-width="1.5"/>
+      <path d="M38 116 C35 126 32 138 30 150 M62 116 C65 126 68 138 70 150" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="1.4"/>
+      <path d="M50 58 C42 58 38 65 37 76 L36 96 H64 L63 76 C62 65 58 58 50 58 Z" fill="var(--suit)"/>
+      <path d="M44 64 L50 86 L56 64 Z" fill="rgba(255,246,226,.45)"/>
+      <path d="M41 63 C38 66 38 72 39 76 M59 63 C62 66 62 72 61 76" fill="none" stroke="var(--gold)" stroke-width="2.4" stroke-linecap="round"/>
+      <rect x="36" y="92.5" width="28" height="4.4" rx="1.5" fill="var(--gold)" stroke="var(--ink)" stroke-width=".8"/>
+      <path d="M62 67 C72 72 77 82 78 94" fill="none" stroke="var(--ink)" stroke-width="11.6" stroke-linecap="round"/>
+      <path d="M62 67 C72 72 77 82 78 94" fill="none" stroke="var(--suit)" stroke-width="8.6" stroke-linecap="round"/>
+      <path d="M73.5 87 L82.4 89.2" stroke="var(--gold)" stroke-width="2.8" stroke-linecap="round"/>
+      <circle cx="78" cy="97" r="4.2" fill="var(--skin)" stroke="var(--ink)" stroke-width="1"/>
+      <path d="M38 67 C28 72 24 82 23 94" fill="none" stroke="var(--ink)" stroke-width="11.6" stroke-linecap="round"/>
+      <path d="M38 67 C28 72 24 82 23 94" fill="none" stroke="var(--suit)" stroke-width="8.6" stroke-linecap="round"/>
+      <path d="M18.6 92 L27.2 91.4" stroke="var(--gold)" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="23" cy="97" r="4.2" fill="var(--skin)" stroke="var(--ink)" stroke-width="1"/>
+      <rect x="46" y="46" width="8" height="9" rx="2" fill="var(--skin)"/>
+      <circle cx="50" cy="33" r="10.4" fill="var(--skin)" stroke="var(--ink)" stroke-width="1.5"/>
+      <path d="M38 34 C37.5 24 43 17 50 17 C57 17 62.5 24 62 34 C59 27.5 55 25.6 50 25.6 C45 25.6 41 27.5 38 34 Z" fill="#4a301c"/>
+      <circle cx="46" cy="33.4" r="1.15" fill="var(--ink)"/><circle cx="54" cy="33.4" r="1.15" fill="var(--ink)"/>
+      <path d="M44 30.6 C45.4 29.8 47 29.8 48.2 30.4 M51.8 30.4 C53 29.8 54.6 29.8 56 30.6" fill="none" stroke="#4a301c" stroke-width="1" stroke-linecap="round"/>
+      <path d="M47.6 39 C49 40.4 51 40.4 52.4 39" fill="none" stroke="#9a1b22" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M41 24 L42.5 14 L47 18.5 L50 10.5 L53 18.5 L57.5 14 L59 24 Z" fill="var(--gold)" stroke="var(--ink)" stroke-width="1.2" stroke-linejoin="round"/>
+      <circle cx="50" cy="15.5" r="1.6" fill="#fff8ee"/><circle cx="43.8" cy="18.6" r="1.2" fill="var(--suit)"/><circle cx="56.2" cy="18.6" r="1.2" fill="var(--suit)"/>
+      <path d="M41 48 C45 53 55 53 59 48" fill="none" stroke="var(--gold)" stroke-width="2.2"/>
+      <circle cx="44" cy="51" r="1.3" fill="#fff8ee"/><circle cx="50" cy="53" r="1.4" fill="#fff8ee"/><circle cx="56" cy="51" r="1.3" fill="#fff8ee"/>
+      <line x1="78" y1="100" x2="82" y2="128" stroke="#2f6b3c" stroke-width="2.4"/>
+      <path d="M80 114 C76 112 73 112 70 114 C74 116 77 116 80 114 Z" fill="#2f6b3c"/>
+      <g transform="translate(78 95)">
+        <circle cx="0" cy="-5.6" r="3.7" fill="#fff6e4" stroke="#d9c7a8" stroke-width=".5"/><circle cx="5.6" cy="0" r="3.7" fill="#fff6e4" stroke="#d9c7a8" stroke-width=".5"/><circle cx="0" cy="5.6" r="3.7" fill="#fff6e4" stroke="#d9c7a8" stroke-width=".5"/><circle cx="-5.6" cy="0" r="3.7" fill="#fff6e4" stroke="#d9c7a8" stroke-width=".5"/>
+        <circle cx="0" cy="0" r="3" fill="var(--gold)" stroke="var(--ink)" stroke-width=".5"/>
+      </g>
+      <circle cx="50" cy="70" r="3.4" fill="var(--gold)" stroke="var(--ink)" stroke-width=".8"/>
+    </symbol>
+
+    <symbol id="lb-valete" viewBox="0 0 100 150" preserveAspectRatio="xMidYMax meet">
+      <line x1="82" y1="30" x2="78" y2="148" stroke="#6b4a28" stroke-width="3" stroke-linecap="round"/>
+      <path d="M82 28 C76 20 74 14 75 7 C82 11 86 18 87 26 Z" fill="var(--gold)" stroke="var(--ink)" stroke-width="1.1"/>
+      <path d="M36 62 C26 66 21 82 18 106 L34 112 C34 92 36 76 42 66 Z" fill="var(--suit-dark)"/>
+      <path d="M50 58 C42 58 36 64 34 75 L29 150 H71 L66 75 C64 64 58 58 50 58 Z" fill="var(--suit)"/>
+      <path d="M35 72 L67 118 L63 128 L31 82 Z" fill="rgba(255,247,230,.72)"/>
+      <rect x="32" y="101" width="36" height="5.6" rx="1" fill="var(--gold)" stroke="var(--ink)" stroke-width=".9"/>
+      <rect x="46" y="99" width="8" height="9.6" rx="1" fill="var(--ink)"/>
+      <circle cx="50" cy="90" r="1.5" fill="var(--gold)"/><circle cx="50" cy="95" r="1.5" fill="var(--gold)"/>
+      <path d="M64 67 C74 72 79 83 79 95" fill="none" stroke="var(--ink)" stroke-width="11.8" stroke-linecap="round"/>
+      <path d="M64 67 C74 72 79 83 79 95" fill="none" stroke="var(--suit)" stroke-width="8.8" stroke-linecap="round"/>
+      <path d="M75.4 90.6 L82.6 93.2" stroke="#f4e6c4" stroke-width="2.8" stroke-linecap="round"/>
+      <circle cx="79" cy="98" r="4.2" fill="var(--skin)" stroke="var(--ink)" stroke-width="1"/>
+      <path d="M36 68 C28 74 25 85 26 97" fill="none" stroke="var(--ink)" stroke-width="11.8" stroke-linecap="round"/>
+      <path d="M36 68 C28 74 25 85 26 97" fill="none" stroke="var(--suit)" stroke-width="8.8" stroke-linecap="round"/>
+      <path d="M22 95.4 L29.4 94.6" stroke="#f4e6c4" stroke-width="2.8" stroke-linecap="round"/>
+      <circle cx="26" cy="100" r="4.1" fill="var(--skin)" stroke="var(--ink)" stroke-width="1"/>
+      <rect x="46" y="46" width="8" height="9" rx="2" fill="var(--skin)"/>
+      <circle cx="50" cy="33" r="10.2" fill="var(--skin)" stroke="var(--ink)" stroke-width="1.5"/>
+      <path d="M39 34 C38 42 40 46 44 49 C42 44 42 39 43 35 Z" fill="#6a4a22"/>
+      <path d="M42 34.5 C43 27.5 46.5 24.6 50 24.6 C53.5 24.6 57 27.5 58 34.5 C55 29.4 53 28 50 28 C47 28 45 29.4 42 34.5 Z" fill="#6a4a22"/>
+      <path d="M36 27 C39 17 49 12 59 14.5 C65 16 67.5 21.5 66 26.5 C57 21.6 45 21.6 37 28 Z" fill="var(--gold)" stroke="var(--ink)" stroke-width="1.2"/>
+      <path d="M38 26.5 C42 22 47 19.4 53 18.2" fill="none" stroke="var(--ink)" stroke-width=".9"/>
+      <path d="M63 16 C73 5 86 6.5 92 12.5 C83 13 74 15.5 67 22.5 Z" fill="#fff6e4" stroke="var(--ink)" stroke-width="1"/>
+      <path d="M66 19 C74 12 82 10 88 11" fill="none" stroke="rgba(0,0,0,.25)" stroke-width=".8"/>
+      <circle cx="45.8" cy="34.4" r="1.15" fill="var(--ink)"/><circle cx="54.2" cy="34.4" r="1.15" fill="var(--ink)"/>
+      <path d="M44.2 32 C45.4 31.2 46.8 31.2 47.8 31.8 M52.2 31.8 C53.2 31.2 54.6 31.2 55.8 32" fill="none" stroke="#6a4a22" stroke-width="1" stroke-linecap="round"/>
+      <path d="M47.8 39.4 C49 41 51 41 52.2 39.4" fill="none" stroke="var(--ink)" stroke-width="1.3" stroke-linecap="round"/>
+      <circle cx="52" cy="79" r="5" fill="var(--gold)" stroke="var(--ink)" stroke-width=".9"/>
+      <circle cx="52" cy="79" r="2" fill="var(--suit)"/>
+    </symbol>
+
+    <!-- ===== Clube / minimal flat suits ===== -->
+    <symbol id="mn-copas" viewBox="0 0 100 100"><path d="M50 90 C22 67 8 49 8 33 C8 18 19 9 31 9 C40 9 47 14 50 21 C53 14 60 9 69 9 C81 9 92 18 92 33 C92 49 78 67 50 90 Z" fill="currentColor"/></symbol>
+    <symbol id="mn-espadas" viewBox="0 0 100 100"><path d="M50 4 C64 23 92 42 92 63 C92 77 81 88 68 88 C61 88 55 85 51 80 C51 87 53 93 59 97 H41 C47 93 49 87 49 80 C45 85 39 88 32 88 C19 88 8 77 8 63 C8 42 36 23 50 4 Z" fill="currentColor"/></symbol>
+    <symbol id="mn-ouros" viewBox="0 0 100 100"><path d="M50 3 L89 50 L50 97 L11 50 Z" fill="currentColor"/></symbol>
+    <symbol id="mn-paus" viewBox="0 0 100 100"><circle cx="50" cy="27" r="19" fill="currentColor"/><circle cx="27" cy="54" r="19" fill="currentColor"/><circle cx="73" cy="54" r="19" fill="currentColor"/><path d="M50 46 C58 58 64 74 73 95 H27 C36 74 42 58 50 46 Z" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+
+<!-- ================= MODELO B ================= -->
+<section class="board" id="modelo-b">
+  <div class="head">
+    <div>
+      <div class="kicker">Proposta de estilo de cartas <i></i> Modelo B de C</div>
+      <h1>Lusitano</h1>
+      <p class="tag">Baralho português ilustrado: cálice, espada, ouro e bastão; figuras da corte em xilogravura geométrica.</p>
+    </div>
+    <div>
+      <div class="seg-mock"><span>Clássico</span><span class="on">Lusitano</span><span>Clube</span></div>
+      <div class="seg-cap">menu › estilo de cartas</div>
+    </div>
+  </div>
+  <div class="row" id="row-b"></div>
+  <div class="scale-wrap">
+    <div class="scale" id="scale-b"></div>
+    <div class="scale-cap">Leitura no tamanho real da mesa<br>· cartas da mão a 104 px</div>
+    <div class="notes">
+      <span class="note"><b>Papel</b> marfim envelhecido</span>
+      <span class="note"><b>Naipes</b> cálice · espada · ouro · bastão</span>
+      <span class="note"><b>Figuras</b> painel em arco + fita com o nome</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================= MODELO C ================= -->
+<section class="board" id="modelo-c" style="margin-top:26px">
+  <div class="head">
+    <div>
+      <div class="kicker">Proposta de estilo de cartas <i></i> Modelo C de C</div>
+      <h1>Clube</h1>
+      <p class="tag">Minimalismo moderno: branco puro, naipes franceses geométricos, índices em sans pesado e figuras tipográficas.</p>
+    </div>
+    <div>
+      <div class="seg-mock"><span>Clássico</span><span>Lusitano</span><span class="on">Clube</span></div>
+      <div class="seg-cap">menu › estilo de cartas</div>
+    </div>
+  </div>
+  <div class="row" id="row-c"></div>
+  <div class="scale-wrap">
+    <div class="scale" id="scale-c"></div>
+    <div class="scale-cap">Leitura no tamanho real da mesa<br>· cartas da mão a 104 px</div>
+    <div class="notes">
+      <span class="note"><b>Papel</b> branco de estúdio</span>
+      <span class="note"><b>Naipes</b> ♥ ♠ ♦ ♣ flat, 4 cores</span>
+      <span class="note"><b>Figuras</b> letra grande + coroa + nome</span>
+    </div>
+  </div>
+</section>
+
+<script>
+(function () {
+  var PIPS = {
+    '2': [[50, 25], [50, 75]],
+    '3': [[50, 21], [50, 50], [50, 79]],
+    '4': [[29, 23], [71, 23], [29, 77], [71, 77]],
+    '5': [[29, 23], [71, 23], [50, 50], [29, 77], [71, 77]],
+    '6': [[29, 21], [71, 21], [29, 50], [71, 50], [29, 79], [71, 79]],
+    '7': [[29, 19], [71, 19], [50, 35], [29, 54], [71, 54], [29, 81], [71, 81]]
+  };
+  var NAMES = { A: 'Ás', '2': 'Dois', '3': 'Três', '4': 'Quatro', '5': 'Cinco', '6': 'Seis', '7': 'Sete', R: 'Rei', D: 'Dama', V: 'Valete' };
+  var SUITS = { copas: 'Copas', espadas: 'Espadas', ouros: 'Ouros', paus: 'Paus' };
+  var COURT = { R: ['rei', 'Rei'], D: ['dama', 'Dama'], V: ['valete', 'Valete'] };
+
+  function svg(href) { return '<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#' + href + '"></use></svg>'; }
+
+  function lusiPips(r, s) {
+    var list = PIPS[r] || [];
+    return list.map(function (p) {
+      return '<span class="pip" style="--x:' + p[0] + '%;--y:' + p[1] + '%;--w:22%">' + svg('lb-' + s) + '</span>';
+    }).join('');
+  }
+
+  function lusiCard(r, s) {
+    var el = document.createElement('div');
+    el.className = 'card lusi s-' + s;
+    var court = COURT[r];
+    var art;
+    if (court) {
+      art = '<div class="court"><svg class="figure" viewBox="0 0 100 150" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><use href="#lb-' + court[0] + '"></use></svg><span class="ribbon">' + court[1] + '</span></div>';
+    } else if (r === 'A') {
+      art = '<div class="lusi-ace-ring"></div><div class="art"><span class="pip" style="--x:50%;--y:50%;--w:56%">' + svg('lb-' + s) + '</span></div>';
+    } else {
+      art = '<div class="art pips">' + lusiPips(r, s) + '</div>';
+    }
+    el.innerHTML =
+      '<div class="frame"></div>' +
+      '<span class="idx tl"><span class="r">' + r + '</span><span class="ico">' + svg('lb-' + s) + '</span></span>' +
+      art +
+      '<span class="idx br"><span class="r">' + r + '</span><span class="ico">' + svg('lb-' + s) + '</span></span>';
+    return el;
+  }
+
+  function lusiBack() {
+    var el = document.createElement('div');
+    el.className = 'card lusi back';
+    el.innerHTML = '<div class="back-ring"></div>';
+    return el;
+  }
+
+  function miniCard(r, s) {
+    var el = document.createElement('div');
+    el.className = 'card mini s-' + s;
+    var court = COURT[r];
+    var art;
+    if (court) {
+      art = '<div class="mini-court">' +
+        '<svg class="mc-crown" viewBox="0 0 100 60" aria-hidden="true"><path d="M8 46 L4 12 L28 30 L50 4 L72 30 L96 12 L92 46 Z" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/><path d="M10 54 H90" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg>' +
+        '<div class="mc-letter">' + r + '</div>' +
+        '<div class="mc-rule"></div>' +
+        '<div class="mc-name">' + court[1] + '</div>' +
+        '<div class="mc-suit">' + svg('mn-' + s) + '</div>' +
+        '</div>';
+    } else if (r === 'A') {
+      art = '<div class="art ace"><span class="pip ace-pip" style="--x:50%;--y:50%">' + svg('mn-' + s) + '</span></div>';
+    } else {
+      art = '<div class="art pips">' + (PIPS[r] || []).map(function (p) {
+        return '<span class="pip" style="--x:' + p[0] + '%;--y:' + p[1] + '%">' + svg('mn-' + s) + '</span>';
+      }).join('') + '</div>';
+    }
+    el.innerHTML =
+      '<div class="spine"></div>' +
+      '<span class="idx tl"><span class="r">' + r + '</span><span class="ico">' + svg('mn-' + s) + '</span></span>' +
+      art +
+      '<span class="idx br"><span class="r">' + r + '</span><span class="ico">' + svg('mn-' + s) + '</span></span>';
+    return el;
+  }
+
+  function miniBack() {
+    var el = document.createElement('div');
+    el.className = 'card mini back';
+    el.innerHTML = '<span class="back-dot"></span>';
+    return el;
+  }
+
+  function slot(el, label) {
+    var s = document.createElement('div');
+    s.className = 'slot';
+    s.appendChild(el);
+    var l = document.createElement('span');
+    l.className = 'lab';
+    l.textContent = label;
+    s.appendChild(l);
+    return s;
+  }
+
+  var mainB = [['A', 'copas'], ['7', 'ouros'], ['R', 'espadas'], ['D', 'ouros'], ['V', 'paus']];
+  var mainC = [['A', 'copas'], ['7', 'paus'], ['R', 'ouros'], ['D', 'espadas'], ['V', 'copas']];
+
+  function fill(id, cards, maker, backMaker) {
+    var row = document.getElementById(id);
+    cards.forEach(function (c) {
+      var label = NAMES[c[0]] + ' de ' + SUITS[c[1]];
+      row.appendChild(slot(maker(c[0], c[1]), label));
+    });
+    row.appendChild(slot(backMaker(), 'Verso'));
+  }
+  fill('row-b', mainB, lusiCard, lusiBack);
+  fill('row-c', mainC, miniCard, miniBack);
+
+  function fillScale(id, cards, maker) {
+    var box = document.getElementById(id);
+    box.style.setProperty('--cw', '100px');
+    cards.forEach(function (c) {
+      var el = maker(c[0], c[1]);
+      el.style.setProperty('--cw', '100px');
+      box.appendChild(el);
+    });
+  }
+  fillScale('scale-b', [['4', 'paus'], ['D', 'ouros'], ['7', 'espadas']], lusiCard);
+  fillScale('scale-c', [['4', 'paus'], ['V', 'copas'], ['A', 'ouros']], miniCard);
+})();
+</script>
+</body>
+</html>

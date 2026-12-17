@@ -15,6 +15,9 @@
   };
   const LS_PREFS = 'bisca.prefs.v1';
   const LS_STATS = 'bisca.stats.v1';
+  const CARD_STYLE_LABEL = { classico: 'Clássico', lusitano: 'Lusitano', clube: 'Clube' };
+  const CARD_STYLE_ORDER = ['classico', 'lusitano', 'clube'];
+  const CARD_STYLE_SYMBOL = { lusitano: 'ls-', clube: 'cl-' };
 
   const PIP_LAYOUT = {
     'A': [[50, 50, 58]],
@@ -29,7 +32,7 @@
   let st = null;
   let SPEED = 1;
   const ui = {
-    screen: 'menu', busy: false, pending: null, difficulty: 'medio', muted: false,
+    screen: 'menu', busy: false, pending: null, difficulty: 'medio', muted: false, cardStyle: 'classico',
     kb: false, kbPending: false,
     trickSig: '', handSig: '', oppSig: '', viraSig: '', monteSig: '',
     prevHandIds: null, freshIds: null, recorded: false, viraTimer: 0, srLive: ''
@@ -41,6 +44,10 @@
   function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, Math.max(0, ms)); }); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function suitSvg(suit, cls) { return '<svg class="' + (cls || '') + '" aria-hidden="true"><use href="#si-' + suit + '"></use></svg>'; }
+  function suitSvgFor(style, suit, cls) {
+    const prefix = CARD_STYLE_SYMBOL[style] || 'si-';
+    return '<svg class="' + (cls || '') + '" aria-hidden="true"><use href="#' + prefix + suit + '"></use></svg>';
+  }
   function dots(n, total) { let s = ''; for (let i = 0; i < total; i++) s += '<i class="' + (i < n ? 'on' : '') + '"></i>'; return s; }
   function randomSeed() { return (Math.random() * 0xffffffff) >>> 0; }
   function prefersReducedMotion() {
@@ -68,9 +75,10 @@
 
   function cardEl(card, opts) {
     opts = opts || {};
+    const style = opts.style || ui.cardStyle || 'classico';
     const el = document.createElement('div');
-    el.className = 'card face suit-' + card.s + ' rank-' + card.r + (opts.cls ? ' ' + opts.cls : '');
-    el.dataset.id = card.id; el.dataset.r = card.r; el.dataset.s = card.s;
+    el.className = 'card face style-' + style + ' suit-' + card.s + ' rank-' + card.r + (opts.cls ? ' ' + opts.cls : '');
+    el.dataset.id = card.id; el.dataset.r = card.r; el.dataset.s = card.s; el.dataset.style = style;
     if (opts.decorative || opts.hidden) {
       el.setAttribute('aria-hidden', 'true');
     } else {
@@ -78,14 +86,60 @@
       el.setAttribute('aria-label', opts.label || cardAriaLabel(card, { trump: !!opts.trump }));
     }
     const rank = E.RANK[card.r].short;
+    const name = esc(E.RANK[card.r].name);
     const isCourt = card.r === 'R' || card.r === 'V' || card.r === 'D';
     let art;
+
+    if (style === 'lusitano') {
+      const icon = function (cls) { return suitSvgFor('lusitano', card.s, cls); };
+      if (isCourt) {
+        const fig = { R: 'rei', D: 'dama', V: 'valete' }[card.r];
+        art = '<div class="ls-court">' +
+          '<svg class="ls-figure" viewBox="0 0 100 150" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><use href="#ls-' + fig + '"></use></svg>' +
+          '<span class="ls-ribbon">' + name + '</span>' +
+          '</div>';
+      } else {
+        const layout = PIP_LAYOUT[card.r] || [];
+        art = '<span class="ls-ace-ring" aria-hidden="true"></span>' +
+          '<div class="ls-art' + (card.r === 'A' ? ' ls-ace' : ' ls-pips') + '">' + layout.map(function (p) {
+            return '<span class="pip" style="--x:' + p[0] + '%;--y:' + p[1] + '%;--w:' + (p[2] ? 56 : 22) + '%">' + icon('') + '</span>';
+          }).join('') + '</div>';
+      }
+      el.innerHTML = '<span class="ls-frame" aria-hidden="true"></span>' +
+        '<span class="idx tl"><span class="r">' + rank + '</span>' + icon('ico') + '</span>' + art +
+        '<span class="idx br"><span class="r">' + rank + '</span>' + icon('ico') + '</span>';
+      return el;
+    }
+
+    if (style === 'clube') {
+      const icon = function (cls) { return suitSvgFor('clube', card.s, cls); };
+      if (isCourt) {
+        art = '<div class="cl-court">' +
+          '<svg class="cl-crown" viewBox="0 0 100 60" aria-hidden="true"><path d="M8 50 L4 16 L28 32 L50 6 L72 32 L96 16 L92 50 Z" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/><path d="M10 54 H90" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>' +
+          '<span class="cl-letter">' + rank + '</span>' +
+          '<span class="cl-rule" aria-hidden="true"></span>' +
+          '<span class="cl-name">' + name + '</span>' +
+          '<span class="cl-suit" aria-hidden="true">' + icon('') + '</span>' +
+          '</div>';
+      } else {
+        const layout = PIP_LAYOUT[card.r] || [];
+        art = '<div class="cl-art' + (card.r === 'A' ? ' cl-ace' : ' cl-pips') + '">' + layout.map(function (p) {
+          return '<span class="pip" style="--x:' + p[0] + '%;--y:' + p[1] + '%;--w:' + (p[2] ? 48 : 21) + '%">' + icon('') + '</span>';
+        }).join('') + '</div>';
+      }
+      el.innerHTML = '<span class="cl-spine" aria-hidden="true"></span>' +
+        '<span class="idx tl"><span class="r">' + rank + '</span>' + icon('ico') + '</span>' + art +
+        '<span class="idx br"><span class="r">' + rank + '</span>' + icon('ico') + '</span>';
+      return el;
+    }
+
+    /* Clássico (default) */
     if (isCourt) {
       art = '<div class="court">' +
         '<svg class="court-crown" viewBox="0 0 100 60" aria-hidden="true"><path d="M8 50 L4 16 L28 32 L50 6 L72 32 L96 16 L92 50 Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M10 54 H90" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>' +
         '<span class="court-letter">' + rank + '</span>' +
         suitSvg(card.s, 'court-suit') +
-        '<span class="court-name">' + esc(E.RANK[card.r].name) + '</span>' +
+        '<span class="court-name">' + name + '</span>' +
         '</div>';
     } else {
       const layout = PIP_LAYOUT[card.r] || [];
@@ -101,10 +155,16 @@
   }
 
   function backEl(cls) {
+    const style = ui.cardStyle || 'classico';
     const el = document.createElement('div');
-    el.className = 'card back' + (cls ? ' ' + cls : '');
+    el.className = 'card back style-' + style + (cls ? ' ' + cls : '');
+    el.dataset.style = style;
     el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = '<span class="back-inner" aria-hidden="true"><i class="bk tl"></i><i class="bk tr"></i><i class="bk br"></i><i class="bk bl"></i></span>';
+    el.innerHTML = style === 'lusitano'
+      ? '<span class="back-ring" aria-hidden="true"></span>'
+      : (style === 'clube'
+        ? '<span class="back-dot" aria-hidden="true"></span>'
+        : '<span class="back-inner" aria-hidden="true"><i class="bk tl"></i><i class="bk tr"></i><i class="bk br"></i><i class="bk bl"></i></span>');
     return el;
   }
 
@@ -123,10 +183,11 @@
       const p = JSON.parse(localStorage.getItem(LS_PREFS) || '{}');
       if (p.difficulty && DIFF_LABEL[p.difficulty]) ui.difficulty = p.difficulty;
       if (p.muted) ui.muted = true;
+      if (p.cardStyle && CARD_STYLE_LABEL[p.cardStyle]) ui.cardStyle = p.cardStyle;
     } catch (e) { /* ignore */ }
   }
   function savePrefs() {
-    try { localStorage.setItem(LS_PREFS, JSON.stringify({ difficulty: ui.difficulty, muted: ui.muted })); } catch (e) { /* ignore */ }
+    try { localStorage.setItem(LS_PREFS, JSON.stringify({ difficulty: ui.difficulty, muted: ui.muted, cardStyle: ui.cardStyle })); } catch (e) { /* ignore */ }
   }
   function defaultStats() {
     return { w: 0, l: 0, streak: 0, best: 0, by: { facil: { w: 0, l: 0 }, medio: { w: 0, l: 0 }, dificil: { w: 0, l: 0 } } };
@@ -196,8 +257,32 @@
     if (!silent) A.play('click');
   }
 
+  function setCardStyle(style, silent) {
+    if (!CARD_STYLE_LABEL[style]) style = 'classico';
+    const changed = ui.cardStyle !== style;
+    ui.cardStyle = style;
+    const seg = $('#style-seg');
+    if (seg) {
+      seg.style.setProperty('--i', String(CARD_STYLE_ORDER.indexOf(style)));
+      $$('.style-btn', seg).forEach(function (b) {
+        const on = b.dataset.style === style;
+        b.setAttribute('aria-checked', on ? 'true' : 'false');
+        b.tabIndex = on ? 0 : -1;
+      });
+    }
+    savePrefs();
+    if (changed || ui.screen === 'menu') buildHeroFan();
+    if (st && changed) {
+      ui.trickSig = ''; ui.handSig = ''; ui.oppSig = ''; ui.viraSig = ''; ui.monteSig = '';
+      ui.prevHandIds = null;
+      render();
+    }
+    if (!silent) A.play('click');
+  }
+
   function renderMenu() {
     setDifficulty(ui.difficulty, true);
+    setCardStyle(ui.cardStyle, true);
     const rec = $('#menu-record');
     if (rec) {
       const s = loadStats();
@@ -424,14 +509,13 @@
       const idx = Number(b.dataset.idx);
       const card = hand[idx];
       b.disabled = !playable;
-      const illegalNow = playable && legal.indexOf(idx) < 0;
-      b.classList.toggle('illegal', illegalNow);
+      b.classList.remove('illegal');
       b.classList.toggle('unplayable', !playable);
-      if (card) b.setAttribute('aria-label', 'Jogar ' + cardAriaLabel(card, { trump: card.s === st.trump }) + (illegalNow ? ', indisponível: siga o naipe' : ''));
+      if (card) b.setAttribute('aria-label', 'Jogar ' + cardAriaLabel(card, { trump: card.s === st.trump }));
     });
 
     if (ui.kbPending && playable) {
-      const first = wrap.querySelector('.hand-card:not(.illegal):not(:disabled)') || wrap.querySelector('.hand-card:not(:disabled)');
+      const first = wrap.querySelector('.hand-card:not(:disabled)');
       if (first) { ui.kbPending = false; first.focus({ preventScroll: true }); }
     }
 
@@ -443,10 +527,8 @@
     if (hint) {
       hint.hidden = !playable || swapOn;
       if (playable && !swapOn) {
-        const legalNow = legal.length;
-        const handN = st.hands[0].length;
         const mouse = !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
-        hint.textContent = legalNow < handN ? 'Siga o naipe' : (mouse ? 'Clique numa carta para jogar' : 'Toque numa carta para jogar');
+        hint.textContent = mouse ? 'Clique numa carta para jogar' : 'Toque numa carta para jogar';
       }
     }
 
@@ -805,7 +887,7 @@
       '  <h3>A mesa</h3>' +
       '  <ol class="steps">' +
       '    <li><b>Distribuição:</b> três cartas para cada jogador. A carta seguinte é virada — a <b>vira</b> — e define o <b>naipe de trunfo</b> de toda a mão. Ela fica no fundo do monte e é a última a ser comprada.</li>' +
-      '    <li><b>Vaza:</b> quem abre joga qualquer carta. O outro <b>deve seguir o naipe</b>, se tiver; sem o naipe, pode jogar qualquer carta, inclusive trunfo.</li>' +
+      '    <li><b>Vaza:</b> quem abre joga qualquer carta. O outro também pode jogar <b>qualquer carta, de qualquer naipe</b> — não há obrigação de seguir o naipe. Para vencer, é preciso jogar um trunfo mais alto ou uma carta mais alta do naipe puxado.</li>' +
       '    <li><b>Quem leva:</b> o trunfo mais alto vence; sem trunfo, vence a carta mais alta do naipe puxado. O vencedor soma os pontos das duas cartas e abre a vaza seguinte.</li>' +
       '    <li><b>Compra:</b> depois de cada vaza, enquanto houver monte, quem venceu compra primeiro e o outro em seguida. São 20 vazas por mão.</li>' +
       '  </ol>' +
@@ -921,8 +1003,7 @@
     const legal = E.legalMoves(st, 0);
     if (legal.indexOf(idx) < 0) {
       A.play('error');
-      const ledSuit = st.trick.length ? E.SUIT[st.trick[0].card.s].name : '';
-      toast('Siga o naipe da vaza' + (ledSuit ? ': ' + ledSuit : '') + '.');
+      toast('Jogada inválida.');
       if (cardBtn) shake(cardBtn);
       return false;
     }
@@ -950,7 +1031,7 @@
   }
 
   function focusFirstPlayable() {
-    const b = $('#player-hand .hand-card:not(.illegal):not(:disabled)') || $('#player-hand .hand-card:not(:disabled)');
+    const b = $('#player-hand .hand-card:not(:disabled)');
     if (b) b.focus({ preventScroll: true });
   }
 
@@ -1005,6 +1086,24 @@
       setDifficulty(order[i]);
       $$('.seg-btn', seg)[i].focus();
     });
+
+    $$('.style-btn').forEach(function (b) {
+      b.addEventListener('click', function () { setCardStyle(b.dataset.style); });
+    });
+    const styleSeg = $('#style-seg');
+    if (styleSeg) {
+      styleSeg.addEventListener('keydown', function (ev) {
+        const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[ev.key];
+        let i = -1;
+        if (ev.key === 'Home') i = 0;
+        else if (ev.key === 'End') i = CARD_STYLE_ORDER.length - 1;
+        else if (step != null) i = (CARD_STYLE_ORDER.indexOf(ui.cardStyle) + step + CARD_STYLE_ORDER.length) % CARD_STYLE_ORDER.length;
+        if (i < 0) return;
+        ev.preventDefault();
+        setCardStyle(CARD_STYLE_ORDER[i]);
+        $$('.style-btn', styleSeg)[i].focus();
+      });
+    }
 
     $('#btn-play').addEventListener('click', function () { A.play('click'); startMatch({ difficulty: ui.difficulty }); });
     $('#btn-rules').addEventListener('click', openRules);
@@ -1113,6 +1212,7 @@
       const swap = $('#btn-swap');
       return {
         screen: ui.screen, busy: ui.busy, pending: !!ui.pending,
+        cardStyle: ui.cardStyle,
         modalOpen: modalState.open,
         modalTitle: (document.getElementById('modal-title') || {}).textContent || null,
         handCount: $$('#player-hand .hand-card').length,
@@ -1125,6 +1225,7 @@
       };
     },
     speed: function (s) { SPEED = s == null ? 0 : s; return SPEED; },
+    setStyle: function (s) { setCardStyle(s, true); return ui.cardStyle; },
     play: async function (idx) { await humanPlay(idx, $('#player-hand .hand-card[data-idx="' + idx + '"]')); return st ? E.cloneState(st) : null; },
     playBtn: async function (idx) { const b = $('#player-hand .hand-card[data-idx="' + idx + '"]'); return await humanPlay(idx, b); },
     swap: function () { doSwap(); return st ? E.cloneState(st) : null; },
