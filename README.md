@@ -19,11 +19,11 @@ desenhadas em CSS/SVG, os efeitos sonoros são sintetizados em WebAudio e a tril
 - **Troca do 2 pela vira**: quem tem o 2 do trunfo troca pela vira na sua vez enquanto o monte
   tiver mais de uma carta; o 2 vira a nova vira e o trunfo não muda.
 - Quedas por pontos: 61–90 = 1 · 91–119 = 2 · 120 = 3 · 60–60 = ninguém. Partida até **3 quedas**.
-- **Réle (v7)**: se a carta que vence a vaza for um **Ás**, seu dono ganha quedas direto no placar,
-  independentemente dos pontos das cartas: **+1** para Ás normal (do naipe puxado) e **+2** para o
-  **Ás de trunfo**. O bônus é de quem jogou o Ás; ao alcançar **3 quedas** a partida termina na hora
-  (mesmo no meio da mão). A mão continua pontuando normalmente ao terminar; os dois mecanismos somam
-  no mesmo placar. Ás que perde a vaza (descartado ou cortado) não é Réle.
+- **Réle (v8)**: quando o adversário puxa o **7** e você responde com o **Ás do mesmo naipe**, você faz um
+  Réle: **+1 queda** (Réle normal, 7 de naipe comum) ou **+2 quedas** (Réle de trunfo, 7 de trunfo),
+  creditadas a quem jogou o Ás, direto no placar e independentes dos pontos das cartas. Ás que vence sem
+  ser sobre o 7 (ou 7 e Ás de naipes diferentes) **não** é Réle. O Réle **não encerra a partida na
+  hora**: a mão continua, os pontos são somados ao final e quem tiver **3 quedas** vence.
 - Dificuldades: **Fácil**, **Médio**, **Difícil** (IA por heurística e Monte Carlo determinizado).
 
 ## Estilos de cartas

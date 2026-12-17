@@ -845,14 +845,13 @@
     const won = st.winner === 0;
     const s = loadStats();
     const last = st.history[st.history.length - 1];
-    const midDeal = !st.dealResult && st.phase === 'matchEnd';
-    let lastLine = '';
-    if (midDeal) {
-      const dr = (st.reles || []).filter(function (r) { return r.dealNo === st.dealNo; }).pop();
-      const lbl = dr && dr.type === 'trunfo' ? 'Réle de trunfo (+2 quedas)' : 'Réle (+1 queda)';
-      lastLine = '<div class="quedas-gain rele-line">Partida decidida por <b>' + lbl + '</b> na mão ' + st.dealNo + '</div>';
-    } else if (last) {
-      lastLine = '<div class="quedas-gain">Última mão: <b>Você ' + last.points[0] + ' × ' + last.points[1] + ' Oponente</b></div>';
+    let lastLine = last ? '<div class="quedas-gain">Última mão: <b>Você ' + last.points[0] + ' × ' + last.points[1] + ' Oponente</b></div>' : '';
+    const lastReles = (st.reles || []).filter(function (r) { return r.dealNo === st.dealNo; });
+    let lr0 = 0, lr1 = 0;
+    lastReles.forEach(function (r) { if (r.by === 0) lr0 += r.quedas; else lr1 += r.quedas; });
+    if (lr0 || lr1) {
+      lastLine += '<div class="quedas-gain rele-line">Réles na última mão: ' + (lr0 ? 'Você <b>+' + lr0 + '</b>' : '') +
+        (lr0 && lr1 ? ' · ' : '') + (lr1 ? 'Oponente <b>+' + lr1 + '</b>' : '') + '</div>';
     }
     const streakLine = s.streak > 0
       ? '<div class="quedas-gain">Sequência atual: <b>' + s.streak + '</b> · melhor sequência: <b>' + s.best + '</b></div>'
@@ -967,11 +966,12 @@
       '</div>' +
       '<div class="rules-sec rules-rele">' +
       '  <h3>Réle — bônus de quedas</h3>' +
-      '  <p>Vencer a vaza com um <b>Ás</b> é um <b>Réle</b>: o bônus vai direto para as quedas de quem jogou o Ás, sem mexer nos pontos das cartas. Ao alcançar <b>3 quedas</b>, a partida termina na hora.</p>' +
+      '  <p>Se o adversário puxa o <b>7</b> e você responde com o <b>Ás do mesmo naipe</b>, é <b>Réle</b>: o bônus vai direto para as suas quedas, sem mexer nos pontos.</p>' +
       '  <div class="rele-rows">' +
-      '    <span><b>Réle normal</b> · Ás do naipe puxado <i>+1 queda</i></span>' +
-      '    <span><b>Réle de trunfo</b> · Ás do naipe de trunfo <i>+2 quedas</i></span>' +
+      '    <span><b>Réle normal</b> · Ás sobre o 7 do naipe comum <i>+1 queda</i></span>' +
+      '    <span><b>Réle de trunfo</b> · Ás sobre o 7 de trunfo <i>+2 quedas</i></span>' +
       '  </div>' +
+      '  <p>O Réle não encerra a partida na hora: a mão segue e, no fim dela, quem tiver <b>3 quedas</b> vence.</p>' +
       '</div>' +
       '<div class="rules-sec">' +
       '  <h3>Controles</h3>' +

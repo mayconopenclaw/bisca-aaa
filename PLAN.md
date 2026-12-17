@@ -96,3 +96,10 @@ completa em desktop e mobile, mouse + toque + teclado.
 - [x] Correção de texto: mão sem quedas por pontos e sem 60-60 não diz mais "60 a 60"
 - [x] Testes: engine 40, play 168–170, a11y 237, card-styles 62, music 22, rele 34
 - [x] Build v7 + publicação no GitHub (mayconopenclaw/bisca-aaa)
+
+## Correção da regra do Réle (v8)
+- [x] Feedback do usuário: o Réle só acontece quando o Ás do mesmo naipe é jogado SOBRE o 7 puxado (não é qualquer Ás que vence); e não encerra a partida na hora — soma a queda e o jogo segue
+- [x] Motor 1.3.0: detecção 7 puxado + Ás do mesmo naipe vencedor (normal +1 / trunfo +2, campo `over`); fim de partida checado só ao término da mão; em empate de meta no fim da mão vence quem chegou primeiro
+- [x] IA: médio completa Réle com Ás sobre o 7 e evita puxar 7 contra Ás; Monte Carlo mantém quedas no valor de folha
+- [x] UI/regras: textos corrigidos ("Ás do mesmo naipe sobre o 7", "não encerra a partida na hora"); modal de vitória mostra "Réles na última mão: Você +N"; modal de mão já não diz "60 a 60" fora de 60-60
+- [x] Testes: engine 40, play 168–170, a11y 237, card-styles 62, music 22, rele 42; build v8 publicado no repo

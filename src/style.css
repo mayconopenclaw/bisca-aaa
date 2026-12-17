@@ -1473,10 +1473,11 @@ button { font-family: inherit; color: inherit; }
 
 /* rules fit inside the 720px desktop viewport without hiding the CTA behind the fade */
 @media (max-height: 900px) and (min-width: 761px) {
-  .modal-card.wide .modal-scroll { padding-top: 16px; padding-bottom: 9px; }
-  .modal-card.wide .modal-title { margin-bottom: 8px; }
+  .modal-card.wide .modal-scroll { padding-top: 12px; padding-bottom: 6px; }
+  .modal-card.wide .modal-title { margin-bottom: 6px; }
+  .modal-card.wide .rules-head { margin-bottom: 0; }
   .modal-card.wide .rules-lead { font-size: 13px; line-height: 1.42; margin-bottom: 5px; }
-  .modal-card.wide .rules-sec { padding: 3px 0; }
+  .modal-card.wide .rules-sec { padding: 2px 0; }
   .modal-card.wide .rules-col > .rules-sec:first-child { padding-top: 0; }
   .modal-card.wide .rules-col > .rules-sec:last-child { padding-bottom: 0; }
   .modal-card.wide .rules-sec h3 { margin-bottom: 4px; }
@@ -1489,7 +1490,7 @@ button { font-family: inherit; color: inherit; }
   .modal-card.wide .rules-rele h3 { margin-bottom: 3px; }
   .modal-card.wide .vals { margin: 7px 0 0; }
   .modal-card.wide .steps { gap: 3px; }
-  .modal-card.wide .rules-grid + .modal-actions { margin-top: 8px; }
+  .modal-card.wide .rules-grid + .modal-actions { margin-top: 4px; }
   .modal-card.wide .modal-actions .btn-primary { height: 48px; }
 }
 
