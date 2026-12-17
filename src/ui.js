@@ -479,11 +479,7 @@
       txt = '';
     } else if (st.turn === 0) {
       accent = true;
-      if (!st.trick.length) txt = 'Sua vez — abra a vaza';
-      else {
-        const legal = E.legalMoves(st, 0);
-        txt = legal.length < st.hands[0].length ? 'Sua vez — siga o naipe' : 'Sua vez — qualquer carta';
-      }
+      txt = st.trick.length ? 'Você responde à vaza' : 'Você abre a vaza';
     } else {
       txt = 'Oponente pensando…';
     }

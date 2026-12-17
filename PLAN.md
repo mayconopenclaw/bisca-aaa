@@ -53,5 +53,8 @@ completa em desktop e mobile, mouse + toque + teclado.
 - [x] Rodada 2 · B — arte/movimento: distribuição saindo do monte, coleta da vaza, celebração dourada, cartas/mesa refinadas
 - [x] Rodada 2 · C — acessibilidade: alvos ≥44px, foco preso em modais, ARIA, contraste (mín. 6,93:1), paisagem 844×390, 212 checks a11y
 - [x] v3 (fim da rodada 2) — 31 testes engine, 172 checks UI, 212 checks a11y
-- [ ] Rodada 3 · A/B/C
-- [ ] Entrega final
+- [x] Rodada 3 · A — auditoria final do motor: PASS (fuzz 500 mãos/20k jogadas, 0 bugs; espelhos 46–51%)
+- [x] Rodada 3 · B — auditoria visual final: PASS (regras cabem em 1280×720, contraste, paisagem; 60 PNGs em reviews/r3b)
+- [x] Rodada 3 · C — validação final e entrega: PASS (build final, suíte completa no arquivo entregue, cópia em ~/pesquisas/bisca-aaa)
+- [x] Ajuste final de acabamento: leque do menu sem sobrepor o kicker (5–9 px de folga em todos os viewports)
+- [x] Entrega final — `~/pesquisas/bisca-aaa/bisca-final.html` (161.380 bytes; sha256 de43bfd0…c6897a)
