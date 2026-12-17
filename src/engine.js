@@ -2,8 +2,9 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '1.2.0';
-  /* Réle: an Ace that wins the trick awards quedas directly (house rule). */
+  const VERSION = '1.3.0';
+  /* Réle (house rule): the follower answers the opponent's led 7 with the Ace of the same
+     suit and wins the trick -> +1 queda (normal 7) or +2 (7 of trumps). */
   const RELE = { normal: 1, trunfo: 2 };
 
   const SUITS = [
@@ -162,6 +163,47 @@
     return a.by; // lead is trump, or an off-suit card that the follower did not (or could not) trump
   }
 
+  /* Match winner once the target is reached at a deal end. Normally only one player is at/above
+     the target; if both are, the first one to have reached it (in chronological order of Réle
+     bonuses and deal gains) wins. */
+  function matchWinner(st) {
+    const a = st.quedas[0] >= st.target, b = st.quedas[1] >= st.target;
+    if (a && !b) return 0;
+    if (b && !a) return 1;
+    if (!a && !b) return st.quedas[0] > st.quedas[1] ? 0 : 1;
+    const first = firstToTarget(st);
+    if (first != null) return first;
+    if (st.quedas[0] !== st.quedas[1]) return st.quedas[0] > st.quedas[1] ? 0 : 1;
+    return st.winner != null ? st.winner : 0;
+  }
+
+  function firstToTarget(st) {
+    const reles = st.reles || [];
+    const gains = {};
+    (st.history || []).forEach(function (h) { gains[h.dealNo] = h.gain; });
+    let rq = [0, 0], gq = [0, 0];
+    reles.forEach(function (r) { rq[r.by] += r.quedas; });
+    (st.history || []).forEach(function (h) { gq[0] += h.gain[0]; gq[1] += h.gain[1]; });
+    const base = [st.quedas[0] - rq[0] - gq[0], st.quedas[1] - rq[1] - gq[1]];
+    const acc = [base[0], base[1]];
+    const maxDeal = Math.max(st.dealNo || 1, (st.history && st.history.length) ? st.history[st.history.length - 1].dealNo : 1);
+    for (let d = 1; d <= maxDeal; d++) {
+      for (const r of reles) {
+        if (r.dealNo === d) {
+          acc[r.by] += r.quedas;
+          if (acc[0] >= st.target) return 0;
+          if (acc[1] >= st.target) return 1;
+        }
+      }
+      if (gains[d]) {
+        acc[0] += gains[d][0]; acc[1] += gains[d][1];
+        if (acc[0] >= st.target) return 0;
+        if (acc[1] >= st.target) return 1;
+      }
+    }
+    return null;
+  }
+
   /* ---------- play ---------- */
   function playCard(st, p, idx) {
     if (!st || st.phase !== 'play') return fail('Fase inválida.');
@@ -183,17 +225,16 @@
     const cards = st.trick.slice();
     const ledSuit = cards[0].card.s;
     const win = trickWinner(ledSuit, st.trump, cards);
-    const winCard = cards[win === cards[0].by ? 0 : 1].card;
-    /* Réle: when the winning card is an Ace, its player earns quedas directly on the
-       match scoreboard — +1 for a normal (non-trump) Ace, +2 for the Ace of trumps. */
+    /* Réle: the leader led the 7 of a suit and the follower answered with the Ace of that
+       same suit, winning the trick -> +1 queda (normal suit) or +2 (7 of trumps). */
     let rele = null;
-    if (winCard.r === 'A') {
-      const type = winCard.s === st.trump ? 'trunfo' : 'normal';
+    if (cards[0].card.r === '7' && cards[1].card.r === 'A' && cards[1].card.s === cards[0].card.s && win === cards[1].by) {
+      const type = cards[1].card.s === st.trump ? 'trunfo' : 'normal';
       const bonus = RELE[type];
       if (!st.reles) st.reles = [];
       st.quedas[win] += bonus;
-      rele = { by: win, type: type, quedas: bonus, card: winCard.id, trick: st.tricksInDeal + 1 };
-      st.reles.push({ dealNo: st.dealNo, trick: st.tricksInDeal + 1, by: win, type: type, quedas: bonus, card: winCard.id });
+      rele = { by: win, type: type, quedas: bonus, card: cards[1].card.id, over: cards[0].card.id, trick: st.tricksInDeal + 1 };
+      st.reles.push({ dealNo: st.dealNo, trick: st.tricksInDeal + 1, by: win, type: type, quedas: bonus, card: cards[1].card.id, over: cards[0].card.id });
     }
     const pts = pointsOf(cards[0].card) + pointsOf(cards[1].card);
     st.points[win] += pts;
@@ -211,16 +252,8 @@
     st.vira = st.deck.length ? st.deck[0] : null;
 
     let dealEnd = false, matchEnd = false;
-    /* A Réle that reaches the target ends the match immediately, even mid-deal. */
-    if (rele && (st.quedas[0] >= st.target || st.quedas[1] >= st.target)) {
-      st.phase = 'matchEnd';
-      st.winner = st.quedas[0] >= st.target ? 0 : 1;
-      st.dealResult = null;
-      return {
-        ok: true, trickComplete: true, winner: win, pts: pts, cards: cards, rele: rele,
-        dealEnd: false, matchEnd: true, phase: st.phase
-      };
-    }
+    /* Réle never ends the match by itself: the hand goes on, and the target is checked when
+       the deal is complete (after the deal-end points). */
     if (!st.hands[0].length && !st.hands[1].length) {
       st.phase = 'dealEnd';
       dealEnd = true;
@@ -231,7 +264,7 @@
       st.history.push({ dealNo: st.dealNo, points: [st.points[0], st.points[1]], gain: gain });
       if (st.quedas[0] >= st.target || st.quedas[1] >= st.target) {
         st.phase = 'matchEnd';
-        st.winner = st.quedas[0] >= st.target ? 0 : 1;
+        st.winner = matchWinner(st);
         matchEnd = true;
       }
     }
@@ -263,9 +296,7 @@
   }
 
   function winCost(c, trump) {
-    // An Ace that wins grants a Réle, so it is cheaper to spend on a trick.
-    return strengthOf(c) + (c.s === trump ? 14 : 0) + pointsOf(c) * 1.2 -
-      (c.r === 'A' ? (c.s === trump ? 28 : 16) : 0);
+    return strengthOf(c) + (c.s === trump ? 14 : 0) + pointsOf(c) * 1.2;
   }
 
   function dumpCost(c, trump) {
@@ -306,18 +337,20 @@
         const pts = pointsOf(c), str = strengthOf(c);
         let sc;
         if (c.s === trump) {
-          // drawing trumps: boss trumps are fine; low trumps only when it is safe / late
-          if (str >= 9) sc = 17;
+          // drawing trumps: boss trumps are fine; low trumps only when it is safe / late.
+          // Leading the 7 of trumps is risky: the opponent's Ace of trumps would score a Réle.
+          if (c.r === 'A') sc = 20;
+          else if (c.r === '7') sc = st.deck.length === 0 ? 14 : 8;
           else if (str >= 7) sc = 2;
           else sc = st.deck.length <= 4 ? 6 : -8;
           if (st.deck.length === 0) sc += str * 1.5;
           if (trumpCount === hand.length) sc += 4;
         } else {
-          if (str >= 9) sc = 22;               // A / 7 of a side suit: strong lead
+          if (c.r === 'A') sc = 24;            // boss Ace of a side suit: strong lead
+          else if (c.r === '7') sc = 16;       // the 7 is strong but can be caught by the Ace (Réle)
           else if (pts >= 2) sc = -4 - pts;    // don't feed points
           else sc = 8 - str * 0.6;             // dump a blank
         }
-        if (c.r === 'A') sc += (c.s === trump ? 9 : 3); // leading an Ace can win a Réle
         if (sc > bestScore) { bestScore = sc; best = i; }
       }
       return best;
@@ -333,12 +366,17 @@
     let pick = -1;
     if (winners.length) {
       winners.sort(function (a, b) { return winCost(hand[a], trump) - winCost(hand[b], trump); });
+      // Completing a Réle (Ace of the led suit over the opponent's 7) is always worth it.
+      const releWinners = winners.filter(function (i) {
+        const c = hand[i];
+        return opp.r === '7' && c.r === 'A' && c.s === opp.s;
+      });
       const w = winners[0], wc = hand[w];
       const lastTrick = st.deck.length === 0 && hand.length === 1;
       const cheapBlank = wc.s !== trump && strengthOf(wc) <= 5;
       const cheapNonTrump = wc.s !== trump && strIsAtMost(wc, 7);
-      const aceRele = wc.r === 'A';
-      if (lastTrick || oppPts >= 3 || cheapBlank || aceRele || (oppPts >= 2 && cheapNonTrump)) pick = w;
+      if (releWinners.length) pick = releWinners[0];
+      else if (lastTrick || oppPts >= 3 || cheapBlank || (oppPts >= 2 && cheapNonTrump)) pick = w;
     }
     if (pick < 0) {
       if (losers.length) {

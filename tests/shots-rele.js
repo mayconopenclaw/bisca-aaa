@@ -52,9 +52,9 @@ async function loadState(page, o) {
 
   // 2) human Réle normal float (slow motion to catch it)
   await loadState(page, {
-    seed: 201, trump: 'copas', hands: [['A|paus', '2|espadas'], ['7|copas', '4|paus']],
-    trick: [{ by: 1, card: '3|paus' }], seen: ['3|paus'], turn: 0, leader: 1, tricksInDeal: 3,
-    points: [50, 50], quedas: [0, 0], target: 3, speed: 1
+    seed: 301, trump: 'copas', hands: [['A|paus', '2|espadas'], ['7|copas', '4|paus']],
+    trick: [{ by: 1, card: '7|paus' }], seen: ['7|paus'], turn: 0, leader: 1, tricksInDeal: 4,
+    points: [50, 50], quedas: [2, 2], target: 3, dealNo: 2, speed: 1
   });
   await page.evaluate(function () { return BISCA_TEST.playBtn(0); });
   await page.waitForSelector('.float-rele', { timeout: 3000 });
@@ -72,10 +72,9 @@ async function loadState(page, o) {
 
   // 3) match end by Réle de trunfo (mid-deal)
   await loadState(page, {
-    seed: 202, trump: 'espadas', vira: '6|espadas', deck: ['6|espadas', '5|paus'],
-    hands: [['A|espadas', '2|paus'], ['7|copas', '3|ouros']],
-    trick: [{ by: 1, card: '4|copas' }], seen: ['4|copas'], turn: 0, leader: 1, tricksInDeal: 4,
-    points: [20, 10], quedas: [1, 0], target: 3, dealNo: 3, speed: 0.25
+    seed: 302, trump: 'espadas', deck: [], vira: null,
+    hands: [['A|espadas'], []], trick: [{ by: 1, card: '7|espadas' }], seen: ['7|espadas'],
+    turn: 0, leader: 1, tricksInDeal: 19, points: [0, 0], quedas: [1, 2], target: 3, dealNo: 3, speed: 0.25
   });
   await page.evaluate(function () { return BISCA_TEST.playBtn(0); });
   await page.waitForFunction(function () { const d = BISCA_TEST.dom(); return d.modalOpen && d.modalTitle === 'Vitória'; }, null, { timeout: 5000 });
@@ -85,7 +84,7 @@ async function loadState(page, o) {
   // 4) AI Réle normal -> deal modal with Réle line
   await page.evaluate(function () { BISCA_TEST.closeModal(); });
   await loadState(page, {
-    seed: 203, trump: 'copas', hands: [['3|paus'], ['A|paus']], deck: [], vira: null,
+    seed: 303, trump: 'copas', hands: [['7|paus'], ['A|paus']], deck: [], vira: null,
     turn: 0, leader: 0, points: [0, 0], quedas: [0, 0], target: 99, speed: 0.25
   });
   await page.evaluate(function () { return BISCA_TEST.playBtn(0); });
@@ -106,10 +105,9 @@ async function loadState(page, o) {
   await m.keyboard.press('Escape');
   await m.waitForTimeout(200);
   await loadState(m, {
-    seed: 202, trump: 'espadas', vira: '6|espadas', deck: ['6|espadas', '5|paus'],
-    hands: [['A|espadas', '2|paus'], ['7|copas', '3|ouros']],
-    trick: [{ by: 1, card: '4|copas' }], seen: ['4|copas'], turn: 0, leader: 1, tricksInDeal: 4,
-    points: [20, 10], quedas: [1, 0], target: 3, dealNo: 3, speed: 0.25
+    seed: 302, trump: 'espadas', deck: [], vira: null,
+    hands: [['A|espadas'], []], trick: [{ by: 1, card: '7|espadas' }], seen: ['7|espadas'],
+    turn: 0, leader: 1, tricksInDeal: 19, points: [0, 0], quedas: [1, 2], target: 3, dealNo: 3, speed: 0.25
   });
   await m.evaluate(function () { return BISCA_TEST.playBtn(0); });
   await m.waitForFunction(function () { const d = BISCA_TEST.dom(); return d.modalOpen && d.modalTitle === 'Vitória'; }, null, { timeout: 5000 });

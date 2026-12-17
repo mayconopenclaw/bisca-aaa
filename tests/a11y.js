@@ -470,7 +470,7 @@ function assertTargets(map, label) {
       });
       ok(after.inHand && !after.illegal, 'keyboard: focus returns to a legal hand card after playing');
       const expectLive = after.points ? ('Você levou a vaza, ' + after.points + (after.points === 1 ? ' ponto' : ' pontos') + '.') : 'Você levou a vaza, sem pontos.';
-      ok(after.sr.indexOf(expectLive) >= 0 && after.sr.every(function (t) { return /levou a vaza, (sem pontos|\d+ pontos?)\.$/.test(t); }),
+      ok(after.sr.indexOf(expectLive) >= 0 && after.sr.every(function (t) { return /levou a vaza, (sem pontos|\d+ pontos?)\.( Réle( de trunfo)?: \+\d+ quedas?\.)?$/.test(t); }),
         'aria-live: trick result announced once with winner and points (' + JSON.stringify(after.sr) + ')');
 
       /* rule: free suit — every hand card is playable and labelled as such; trick card images are labelled */
