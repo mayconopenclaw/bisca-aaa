@@ -2,7 +2,8 @@
 
 Jogo de **bisca** (2 jogadores, baralho de 40 cartas) entregue como **um único `.html`
 autocontido**: sem CDN, sem fontes externas, sem imagens ou áudio externos. As cartas são
-desenhadas em CSS/SVG e os sons são sintetizados em WebAudio.
+desenhadas em CSS/SVG, os efeitos sonoros são sintetizados em WebAudio e a trilha de fundo
+(lounge de cassino, gerada com Lyria 4) é embutida no arquivo como MP3 em base64.
 
 ## Entregáveis
 - `dist/bisca-final.html` — build final (também em `~/pesquisas/bisca-aaa/`).
@@ -30,18 +31,34 @@ mãos, vazas, vira, monte e versos:
 - **Clube** — minimalista: branco, faixa lateral colorida, naipes planos, corte tipográfico
   (coroa + letra + nome) e verso branco com losangos esmeralda.
 
+## Trilha sonora (v6)
+O jogo tem música de fundo instrumental (lounge jazz de cassino, ~68 s em loop) embutida no
+próprio HTML como `data:audio/mpeg;base64` — continua funcionando via `file://`, sem rede.
+- Começa no primeiro gesto do usuário (clique/toque/tecla), com fade-in, respeitando a
+  política de autoplay dos navegadores.
+- O botão de **som** (menu e mesa) controla efeitos e música juntos; a preferência `muted`
+  fica salva em `bisca.prefs.v1`. Ao desligar, a música pausa em fade; ao religar, retoma
+  do mesmo ponto.
+- A faixa foi gerada com **Lyria 4** (`lyria-4`, Gemini API) e transformada em loop
+  contínuo por `audio/make_loop.py` (recorte, crossfade de potência igual alinhado a 26
+  compassos de 92 BPM, normalização a −20,3 LUFS, MP3 96 kbps). Detalhes e proveniência em
+  `audio/README.md`.
+- Tamanho do build com áudio: ~1,28 MB (HTML 193 KB + MP3 815 KB em base64).
+
 ## Desenvolvimento
 ```
 src/engine.js      regras + IA (também carrega em Node)
-src/audio.js       SFX WebAudio
+src/audio.js       SFX WebAudio + trilha de fundo embutida
 src/ui.js          DOM, fluxo, modais, localStorage, BISCA_TEST
 src/style.css      todo o CSS (cartas, mesa, animações)
-src/index.tpl.html shell com {{CSS}} / {{JS}}
-build.py           concatena e inembutura → dist/bisca-<tag>.html
+src/index.tpl.html shell com {{CSS}} / {{JS}} / {{BGM_URI}}
+build.py           concatena e embute CSS/JS/MP3 → dist/bisca-<tag>.html
+audio/             faixa original (Lyria 4), loop embutido, make_loop.py e README
 tests/engine.test.js   regras, fuzz e equilíbrio da IA (Node)
 tests/play.js          fluxo completo, mobile, teclado, erros de console (Playwright)
 tests/a11y.js          acessibilidade: alvos, contraste, foco, viewports (Playwright)
 tests/card-styles.js   seletor e render dos 3 estilos de carta (Playwright)
+tests/music.js         trilha embutida: autoplay no gesto, loop, mudo/retomada, persistência
 tests/shots-styles.js  galeria dos 3 estilos (menu/jogo/mobile)
 tests/shots.js         galeria de screenshots (reviews/<tag>/)
 ```
@@ -52,6 +69,7 @@ export NODE_PATH=$(npm root -g)
 node tests/play.js dist/bisca-<tag>.html <tag>
 node tests/a11y.js dist/bisca-<tag>.html <tag>
 node tests/card-styles.js dist/bisca-<tag>.html <tag>
+node tests/music.js dist/bisca-<tag>.html <tag>
 node tests/shots.js dist/bisca-<tag>.html <tag>
 ```
 

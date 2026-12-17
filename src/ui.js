@@ -229,9 +229,21 @@
   function toggleSound() {
     ui.muted = !ui.muted;
     A.setMuted(ui.muted);
+    if (!ui.muted) A.startMusic();
     savePrefs();
     updateSoundButtons();
     if (!ui.muted) A.play('click');
+  }
+
+  /* background music starts on the first user gesture (browser autoplay policy) */
+  function armMusicGesture() {
+    const kick = function () {
+      document.removeEventListener('pointerdown', kick, true);
+      document.removeEventListener('keydown', kick, true);
+      if (!ui.muted) A.startMusic();
+    };
+    document.addEventListener('pointerdown', kick, true);
+    document.addEventListener('keydown', kick, true);
   }
 
   /* ---------- screens & menu ---------- */
@@ -1190,6 +1202,7 @@
   function init() {
     loadPrefs();
     A.setMuted(ui.muted);
+    armMusicGesture();
     updateSoundButtons();
     buildHeroFan();
     bind();
@@ -1225,6 +1238,7 @@
       };
     },
     speed: function (s) { SPEED = s == null ? 0 : s; return SPEED; },
+    bgm: function () { return A.bgmState ? A.bgmState() : null; },
     setStyle: function (s) { setCardStyle(s, true); return ui.cardStyle; },
     play: async function (idx) { await humanPlay(idx, $('#player-hand .hand-card[data-idx="' + idx + '"]')); return st ? E.cloneState(st) : null; },
     playBtn: async function (idx) { const b = $('#player-hand .hand-card[data-idx="' + idx + '"]'); return await humanPlay(idx, b); },

@@ -109,10 +109,86 @@
     }
   };
 
+  /* ---------- background music: embedded lounge loop (window.BISCA_BGM) ---------- */
+  const MUSIC_VOLUME = 0.42;
+  let bgEl = null, bgStarted = false, bgFade = 0, bgPauseTimer = 0;
+
+  function bg() {
+    if (bgEl) return bgEl;
+    if (typeof document === 'undefined' || !root.BISCA_BGM) return null;
+    const el = document.getElementById('bg-music');
+    if (!el) return null;
+    el.loop = true;
+    el.preload = 'auto';
+    if (!el.getAttribute('src')) el.src = root.BISCA_BGM;
+    try { el.volume = 0; } catch (e) { /* ignore */ }
+    bgEl = el;
+    return bgEl;
+  }
+
+  function fadeBg(to, ms) {
+    const el = bg(); if (!el) return;
+    if (bgFade) { clearInterval(bgFade); bgFade = 0; }
+    const from = el.volume;
+    try { el.volume = Math.max(0, Math.min(1, from)); } catch (e) {}
+    if (!ms) { try { el.volume = to; } catch (e) {} return; }
+    const t0 = Date.now();
+    bgFade = setInterval(function () {
+      const k = Math.min(1, (Date.now() - t0) / ms);
+      try { el.volume = Math.max(0, Math.min(1, from + (to - from) * k)); } catch (e) {}
+      if (k >= 1) { clearInterval(bgFade); bgFade = 0; }
+    }, 40);
+  }
+
+  function startMusic() {
+    const el = bg(); if (!el || muted) return false;
+    if (bgPauseTimer) { clearTimeout(bgPauseTimer); bgPauseTimer = 0; }
+    bgStarted = true;
+    if (el.paused) {
+      const p = el.play();
+      if (p && p.catch) p.catch(function () { /* autoplay blocked until a gesture */ });
+      fadeBg(MUSIC_VOLUME, el.currentTime > 0.05 ? 900 : 2200);
+    } else if (el.volume < MUSIC_VOLUME) {
+      fadeBg(MUSIC_VOLUME, 900);
+    }
+    return true;
+  }
+
+  function pauseMusic() {
+    const el = bg(); if (!el) return;
+    if (bgPauseTimer) { clearTimeout(bgPauseTimer); bgPauseTimer = 0; }
+    if (el.paused) { fadeBg(0, 0); return; }
+    fadeBg(0, 260);
+    bgPauseTimer = setTimeout(function () {
+      bgPauseTimer = 0;
+      if (muted && el && !el.paused) { try { el.pause(); } catch (e) {} }
+    }, 320);
+  }
+
   root.BiscaAudio = {
     play: function (name) { const f = SFX[name]; if (f) f(); },
     unlock: function () { ac(); },
-    setMuted: function (m) { muted = !!m; if (muted && ctx) { try { master.gain.value = 0; } catch (e) {} } else if (ctx) { try { master.gain.value = 0.55; } catch (e) {} } },
-    isMuted: function () { return muted; }
+    setMuted: function (m) {
+      muted = !!m;
+      if (muted) {
+        if (ctx) { try { master.gain.value = 0; } catch (e) {} }
+        pauseMusic();
+      } else {
+        if (ctx) { try { master.gain.value = 0.55; } catch (e) {} }
+        if (bgStarted) startMusic();
+      }
+    },
+    isMuted: function () { return muted; },
+    startMusic: startMusic,
+    pauseMusic: pauseMusic,
+    MUSIC_VOLUME: MUSIC_VOLUME,
+    bgmState: function () {
+      const el = bg();
+      if (!el) return null;
+      return {
+        started: bgStarted, paused: el.paused, currentTime: el.currentTime,
+        volume: el.volume, loop: el.loop, hasSrc: !!el.getAttribute('src')
+      };
+    }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

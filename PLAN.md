@@ -75,3 +75,13 @@ completa em desktop e mobile, mouse + toque + teclado.
 - [x] UI: cartas nunca ficam bloqueadas; dica da mão vira "Clique/Toque numa carta para jogar"; removido o aviso "Siga o naipe"
 - [x] Regras no jogo (modal) e documentação atualizadas para "naipe livre"
 - [x] Testes atualizados: play 170, a11y 237, card-styles 62; build v5
+
+## Extensão aprovada — Trilha musical de cassino (v6)
+- [x] Pedido do usuário: música de fundo para dar ambiente de cassino real, gerada com o modelo de música do Gemini
+- [x] Pesquisa da API (Gemini Interactions API / Lyria): `lyria-3-clip-preview` (30 s) e `lyria-4` (pago, ~45 s–5 min)
+- [x] Gerações: `lyria-4` → "Casino Royale Lounge" (75 s, 92 BPM, lounge jazz instrumental); tentativas de ambiência descartadas por pulsos periódicos na análise espectral
+- [x] Loop contínuo (`audio/make_loop.py`): recorte 0,45–70,0 s, dobra do final sobre o início com crossfade equal-power de 1,724 s alinhado a 26 compassos, normalização −20,3 LUFS, MP3 96 kbps 44,1 kHz
+- [x] Build embute o MP3 em base64 (`{{BGM_URI}}` → `window.BISCA_BGM`), `<audio id="bg-music" loop>` no HTML; continua um único arquivo, zero rede
+- [x] UI/áudio: inicia no primeiro gesto (autoplay policy), fade-in, loop; botão de som existente silencia/retoma SFX + música; preferência `muted` persistida
+- [x] Testes: `tests/music.js` (22 checks) + regressão completa: engine 32, play 170, a11y 237, card-styles 62; build v6 (1.282.161 bytes)
+- [x] Entrega: `bisca-v6.html` / `bisca-final.html` + cópia em `~/pesquisas/bisca-aaa/`

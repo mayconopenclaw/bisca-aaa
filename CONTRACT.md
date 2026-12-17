@@ -64,6 +64,28 @@ Run UI tests: `export NODE_PATH=$(npm root -g); node tests/play.js dist/bisca-<t
 - Compact responsive rules: ≤740px height hides `.brand-sub` on narrow phones and shrinks
   the fan; landscape ≤520px hides `.diff-hint` and tightens the panel so the menu still fits.
 
+## Background music (v6, approved extension)
+
+- Track: `audio/bgm-loop.mp3` — instrumental casino-lounge loop generated with Gemini
+  `lyria-4` (see `audio/README.md` for prompt, interaction id and processing): 67.826 s,
+  44.1 kHz stereo, 96 kbps MP3 (`-20.3 LUFS`, TP −5.8 dBFS), seamless loop (equal-power
+  tail→head fold aligned to 26 bars at 92 BPM).
+- Build embeds the MP3 as a base64 data URI: `build.py` injects it into the template
+  placeholder `{{BGM_URI}}` → `<script>window.BISCA_BGM = "data:audio/mpeg;base64,…"</script>`,
+  plus `<audio id="bg-music" loop preload="auto" aria-hidden="true"></audio>` in the DOM.
+  No network request; works over `file://`; `tests/play.js` "no http(s) URLs" still holds.
+- `BiscaAudio` additions: `startMusic()` (no-op when muted or no BGM), `pauseMusic()`,
+  `MUSIC_VOLUME = 0.42`, `bgmState()` → `{started, paused, currentTime, volume, loop, hasSrc}`.
+  Music begins on the first user gesture (`pointerdown`/`keydown`, capture phase, one-shot)
+  or when sound is enabled via the existing sound button; fade-in ~2.2 s (0.9 s when
+  resuming), mute fades out in 0.26 s and pauses, unmute resumes at the saved `currentTime`.
+- The existing sound toggle (`#btn-sound`, `#btn-sound-menu`) controls SFX **and** music;
+  labels/aria-pressed semantics stay unchanged (`Desativar som`/`Ativar som`). `muted`
+  remains persisted in `bisca.prefs.v1`; a muted reload never starts music.
+- Test hook: `BISCA_TEST.bgm()` returns the `BiscaAudio.bgmState()` snapshot. Covered by
+  `tests/music.js` (embedded URI, first-gesture start, ~67.8 s duration, loop wrap, fade-in,
+  mute/unmute resume, persisted mute, zero external requests).
+
 ## Test hooks (do not remove)
 `window.BISCA_TEST`:
 - `start({seed, difficulty, target})`, `state()` (deep clone), `loadState(obj)` / `patch(obj)`, `speed(0|1)`
