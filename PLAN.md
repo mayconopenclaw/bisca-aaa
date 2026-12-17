@@ -45,9 +45,13 @@ completa em desktop e mobile, mouse + toque + teclado.
 
 ## Status
 - [x] v1 baseline (engine + UI + testes + galeria) — 16 testes engine, 53 checks UI
-- [x] Rodada 1 · A
-- [ ] Rodada 1 · B
-- [ ] Rodada 1 · C
-- [ ] Rodada 2 · A/B/C
+- [x] Rodada 1 · A — 28 testes engine; IA pura (aiRoll), guardas de API
+- [x] Rodada 1 · B — mesa em cluster central, cartas maiores, verso/naipes, regras em 2 colunas, quedas espelhadas
+- [x] Rodada 1 · C — fluxo blindado (saída durante IA, duplo clique, modais, foco, persistência) e 172 checks UI
+- [x] v2 (fim da rodada 1) — 28 testes engine, 172 checks UI
+- [x] Rodada 2 · A — IA: busca exata no endgame, mundos pareados; 31 testes; difícil ~0,6 ms/jogada
+- [x] Rodada 2 · B — arte/movimento: distribuição saindo do monte, coleta da vaza, celebração dourada, cartas/mesa refinadas
+- [x] Rodada 2 · C — acessibilidade: alvos ≥44px, foco preso em modais, ARIA, contraste (mín. 6,93:1), paisagem 844×390, 212 checks a11y
+- [x] v3 (fim da rodada 2) — 31 testes engine, 172 checks UI, 212 checks a11y
 - [ ] Rodada 3 · A/B/C
 - [ ] Entrega final

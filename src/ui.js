@@ -32,9 +32,10 @@
     screen: 'menu', busy: false, pending: null, difficulty: 'medio', muted: false,
     kb: false, kbPending: false,
     trickSig: '', handSig: '', oppSig: '', viraSig: '', monteSig: '',
-    prevHandIds: null, freshIds: null, recorded: false
+    prevHandIds: null, freshIds: null, recorded: false, viraTimer: 0, srLive: ''
   };
-  const modalState = { open: false, closable: true, onClose: null };
+  const modalState = { open: false, closable: true, onClose: null, opener: null, openedByKb: false };
+  let kbMode = false;
 
   /* ---------- small helpers ---------- */
   function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, Math.max(0, ms)); }); }
@@ -42,13 +43,40 @@
   function suitSvg(suit, cls) { return '<svg class="' + (cls || '') + '" aria-hidden="true"><use href="#si-' + suit + '"></use></svg>'; }
   function dots(n, total) { let s = ''; for (let i = 0; i < total; i++) s += '<i class="' + (i < n ? 'on' : '') + '"></i>'; return s; }
   function randomSeed() { return (Math.random() * 0xffffffff) >>> 0; }
+  function prefersReducedMotion() {
+    try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
+  }
+  /* direction for the deal animation: from the monte to this element's resting slot */
+  function dealOffset(el) {
+    const src = $('#monte-slot');
+    if (!src) return;
+    const sr = src.getBoundingClientRect();
+    const er = el.getBoundingClientRect();
+    if (!sr.width || !er.width) return;
+    el.style.setProperty('--fx', ((sr.left + sr.width / 2) - (er.left + er.width / 2)).toFixed(0) + 'px');
+    el.style.setProperty('--fy', ((sr.top + sr.height / 2) - (er.top + er.height / 2)).toFixed(0) + 'px');
+  }
 
   /* ---------- cards ---------- */
+  function cardAriaLabel(card, opts) {
+    opts = opts || {};
+    const pts = E.pointsOf(card);
+    let s = E.cardName(card) + ', ' + (pts ? pts + ' pontos' : 'sem pontos');
+    if (opts.trump) s += ', trunfo';
+    return s;
+  }
+
   function cardEl(card, opts) {
     opts = opts || {};
     const el = document.createElement('div');
     el.className = 'card face suit-' + card.s + ' rank-' + card.r + (opts.cls ? ' ' + opts.cls : '');
     el.dataset.id = card.id; el.dataset.r = card.r; el.dataset.s = card.s;
+    if (opts.decorative || opts.hidden) {
+      el.setAttribute('aria-hidden', 'true');
+    } else {
+      el.setAttribute('role', 'img');
+      el.setAttribute('aria-label', opts.label || cardAriaLabel(card, { trump: !!opts.trump }));
+    }
     const rank = E.RANK[card.r].short;
     const isCourt = card.r === 'R' || card.r === 'V' || card.r === 'D';
     let art;
@@ -75,6 +103,8 @@
   function backEl(cls) {
     const el = document.createElement('div');
     el.className = 'card back' + (cls ? ' ' + cls : '');
+    el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<span class="back-inner" aria-hidden="true"><i class="bk tl"></i><i class="bk tr"></i><i class="bk br"></i><i class="bk bl"></i></span>';
     return el;
   }
 
@@ -83,7 +113,7 @@
     if (!fan) return;
     fan.innerHTML = '';
     [{ r: 'A', s: 'copas', id: 'A|copas' }, { r: '7', s: 'ouros', id: '7|ouros' }, { r: 'D', s: 'espadas', id: 'D|espadas' }].forEach(function (c) {
-      fan.appendChild(cardEl(c));
+      fan.appendChild(cardEl(c, { decorative: true }));
     });
   }
 
@@ -156,13 +186,31 @@
     ui.difficulty = d;
     const seg = $('#difficulty-seg');
     seg.style.setProperty('--i', String({ facil: 0, medio: 1, dificil: 2 }[d]));
-    $$('.seg-btn', seg).forEach(function (b) { b.setAttribute('aria-checked', b.dataset.diff === d ? 'true' : 'false'); });
+    $$('.seg-btn', seg).forEach(function (b) {
+      const on = b.dataset.diff === d;
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
     $('#diff-hint').textContent = DIFF_HINT[d];
     savePrefs();
     if (!silent) A.play('click');
   }
 
-  function renderMenu() { setDifficulty(ui.difficulty, true); }
+  function renderMenu() {
+    setDifficulty(ui.difficulty, true);
+    const rec = $('#menu-record');
+    if (rec) {
+      const s = loadStats();
+      const total = s.w + s.l;
+      if (total > 0) {
+        rec.hidden = false;
+        rec.innerHTML = '<span>Histórico</span><b>' + s.w + '</b><span>vitórias</span><span class="sep"></span><b>' + s.l + '</b><span>derrotas</span>';
+      } else {
+        rec.hidden = true;
+        rec.innerHTML = '';
+      }
+    }
+  }
 
   function goMenu() {
     closeModal(true);
@@ -170,6 +218,8 @@
     showScreen('menu');
     renderMenu();
     A.play('click');
+    const pb = $('#btn-play');
+    if (pb) { try { pb.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
   }
 
   function startMatch(opts) {
@@ -196,8 +246,8 @@
   function render() {
     if (!st) return;
     renderTopbar();
-    renderOpponent();
     renderDeck();
+    renderOpponent();
     renderTrick();
     renderHand();
     renderPrompt();
@@ -208,6 +258,9 @@
     $('#points-ai').textContent = st.points[1];
     $('#quedas-you').innerHTML = dots(st.quedas[0], st.target);
     $('#quedas-ai').innerHTML = dots(st.quedas[1], st.target);
+    const srYou = $('#score-sr-you'), srAi = $('#score-sr-ai');
+    if (srYou) srYou.textContent = 'Você: ' + st.points[0] + (st.points[0] === 1 ? ' ponto' : ' pontos') + ', ' + st.quedas[0] + ' de ' + st.target + ' quedas';
+    if (srAi) srAi.textContent = 'Oponente: ' + st.points[1] + (st.points[1] === 1 ? ' ponto' : ' pontos') + ', ' + st.quedas[1] + ' de ' + st.target + ' quedas';
     const vazaNo = st.phase === 'play' ? Math.min(20, st.tricksInDeal + (ui.pending ? 0 : 1)) : Math.min(20, st.tricksInDeal);
     $('#trick-count').textContent = 'Vaza ' + vazaNo + '/20';
     $('#match-sub').textContent = 'Mão ' + st.dealNo + ' · ' + DIFF_LABEL[st.difficulty];
@@ -226,6 +279,7 @@
         const b = backEl('small');
         b.style.setProperty('--i', String(i));
         wrap.appendChild(b);
+        dealOffset(b);
       }
     }
     let status;
@@ -242,7 +296,18 @@
     if (ui.viraSig !== vsig) {
       ui.viraSig = vsig;
       viraSlot.innerHTML = '';
-      if (st.vira) viraSlot.appendChild(cardEl(st.vira, { cls: 'vira-enter' }));
+      if (st.vira) {
+        const vcard = cardEl(st.vira, { cls: 'vira-enter', label: 'Vira: ' + cardAriaLabel(st.vira, { trump: st.vira.s === st.trump }) });
+        viraSlot.appendChild(vcard);
+        viraSlot.classList.remove('flash');
+        void viraSlot.offsetWidth;
+        viraSlot.classList.add('flash');
+        clearTimeout(ui.viraTimer);
+        ui.viraTimer = setTimeout(function () {
+          vcard.classList.remove('vira-enter');
+          viraSlot.classList.remove('flash');
+        }, 900);
+      }
     }
     const hidden = st.deck.length ? st.deck.length - 1 : 0;
     const msig = 'm' + hidden;
@@ -278,7 +343,7 @@
         let node = null;
         $$('.card', wrap).forEach(function (ch) { if (ch.dataset.id === t.card.id) node = ch; });
         if (!node) {
-          node = cardEl(t.card, { cls: t.by === 0 ? 'from-me' : 'from-ai' });
+          node = cardEl(t.card, { cls: t.by === 0 ? 'from-me' : 'from-ai', label: cardAriaLabel(t.card, { trump: t.card.s === st.trump }) });
           wrap.appendChild(node);
         }
       });
@@ -327,21 +392,24 @@
       const n = order.length, mid = (n - 1) / 2;
       order.forEach(function (idx, pos) {
         const card = hand[idx];
+        const isFresh = !!freshNow[card.id];
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 'hand-card' + (freshNow[card.id] ? ' fresh' : '');
+        b.className = 'hand-card' + (isFresh ? ' fresh' : ' rehand');
         b.dataset.idx = String(idx);
         b.dataset.id = card.id;
-        b.setAttribute('aria-label', 'Jogar ' + E.cardName(card) + (E.pointsOf(card) ? ', ' + E.pointsOf(card) + ' pontos' : ''));
+        b.setAttribute('aria-label', 'Jogar ' + cardAriaLabel(card, { trump: card.s === st.trump }));
         b.style.setProperty('--tilt', ((pos - mid) * 2.4).toFixed(2) + 'deg');
         b.style.setProperty('--dy', (Math.abs(pos - mid) * 3).toFixed(1) + 'px');
         b.style.setProperty('--i', String(pos));
-        b.appendChild(cardEl(card));
+        b.appendChild(cardEl(card, { hidden: true }));
         const hint = document.createElement('span');
         hint.className = 'play-hint';
+        hint.setAttribute('aria-hidden', 'true');
         hint.textContent = 'Jogar';
         b.appendChild(hint);
         wrap.appendChild(b);
+        if (isFresh) dealOffset(b);
       });
       rebuilt = true;
       if (focusId) {
@@ -354,9 +422,12 @@
 
     $$('.hand-card', wrap).forEach(function (b) {
       const idx = Number(b.dataset.idx);
+      const card = hand[idx];
       b.disabled = !playable;
-      b.classList.toggle('illegal', playable && legal.indexOf(idx) < 0);
+      const illegalNow = playable && legal.indexOf(idx) < 0;
+      b.classList.toggle('illegal', illegalNow);
       b.classList.toggle('unplayable', !playable);
+      if (card) b.setAttribute('aria-label', 'Jogar ' + cardAriaLabel(card, { trump: card.s === st.trump }) + (illegalNow ? ', indisponível: siga o naipe' : ''));
     });
 
     if (ui.kbPending && playable) {
@@ -374,7 +445,8 @@
       if (playable && !swapOn) {
         const legalNow = legal.length;
         const handN = st.hands[0].length;
-        hint.textContent = legalNow < handN ? 'Siga o naipe' : 'Toque para jogar';
+        const mouse = !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+        hint.textContent = legalNow < handN ? 'Siga o naipe' : (mouse ? 'Clique numa carta para jogar' : 'Toque numa carta para jogar');
       }
     }
 
@@ -392,11 +464,14 @@
 
   function renderPrompt() {
     const p = $('#trick-prompt');
-    let txt = '', accent = false;
+    let txt = '', accent = false, live = '';
     if (ui.pending) {
       if (ui.pending.phase === 'winner') {
-        txt = (ui.pending.winner === 0 ? 'Você' : 'Oponente') + ' levou a vaza' + (ui.pending.pts ? ' · +' + ui.pending.pts + (ui.pending.pts === 1 ? ' ponto' : ' pontos') : '');
+        const who = ui.pending.winner === 0 ? 'Você' : 'Oponente';
+        const pts = ui.pending.pts;
+        txt = who + ' levou a vaza' + (pts ? ' · +' + pts + (pts === 1 ? ' ponto' : ' pontos') : '');
         accent = ui.pending.winner === 0;
+        live = who + ' levou a vaza, ' + (pts ? pts + (pts === 1 ? ' ponto' : ' pontos') : 'sem pontos') + '.';
       } else {
         txt = 'Vaza em disputa…';
       }
@@ -414,6 +489,11 @@
     }
     p.textContent = txt;
     p.classList.toggle('accent', accent);
+    const sr = $('#sr-live');
+    if (sr && live !== ui.srLive) {
+      ui.srLive = live;
+      sr.textContent = live;
+    }
   }
 
   /* ---------- toasts & floating points ---------- */
@@ -421,6 +501,7 @@
     const host = $('#toasts');
     const el = document.createElement('div');
     el.className = 'toast';
+    el.setAttribute('role', 'status');
     el.textContent = msg;
     host.appendChild(el);
     while (host.children.length > 3) host.removeChild(host.firstElementChild);
@@ -448,6 +529,13 @@
     setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1500);
   }
 
+  function markCollect(winner) {
+    if (prefersReducedMotion()) return;
+    $$('#trick-cards .card').forEach(function (ch) {
+      ch.classList.add(winner === 0 ? 'collect-me' : 'collect-ai');
+    });
+  }
+
   function shake(el) {
     el.classList.remove('shake');
     void el.offsetWidth;
@@ -468,10 +556,17 @@
   function openModal(html, opts) {
     opts = opts || {};
     const root = $('#modal-root');
-    $('#modal-body').innerHTML = html;
+    const body = $('#modal-body');
+    body.className = 'modal-body' + (opts.cls ? ' ' + opts.cls : '');
+    body.innerHTML = html;
     const card = root.querySelector('.modal-card');
     card.classList.toggle('wide', !!opts.wide);
     $('#modal-close').hidden = opts.closable === false;
+    if (!modalState.open) {
+      const ae = document.activeElement;
+      modalState.opener = (ae && ae !== document.body && ae !== document.documentElement) ? ae : null;
+      modalState.openedByKb = kbMode;
+    }
     root.hidden = false;
     const sc = $('#modal-scroll');
     if (sc) sc.scrollTop = 0;
@@ -488,22 +583,48 @@
     }, 50);
   }
 
+  function restoreFocus(el) {
+    if (!el || !el.isConnected || el.disabled) return false;
+    if (el.offsetParent === null && el !== document.body) return false;
+    try { el.focus({ preventScroll: true }); return document.activeElement === el; } catch (e) { return false; }
+  }
+
+  function modalFocusables() {
+    const card = $('#modal-root .modal-card');
+    if (!card) return [];
+    return $$('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])', card).filter(function (el) {
+      return !el.disabled && el.offsetParent !== null;
+    });
+  }
+
   function closeModal(force) {
     const root = $('#modal-root');
     if (!root || root.hidden) return;
     if (!force && !modalState.closable) { A.play('error'); return; }
     const hadFocus = root.contains(document.activeElement);
+    const opener = modalState.opener;
+    const openedByKb = modalState.openedByKb;
     root.hidden = true;
     modalState.open = false;
     modalState.closable = true;
+    modalState.opener = null;
+    modalState.openedByKb = false;
     const cb = modalState.onClose;
     modalState.onClose = null;
     if (cb && !force) cb();
+    if (modalState.open) return;
     if (st && ui.screen === 'game') {
-      if (!force && !modalState.open && !ui.busy && ui.kb && st.phase === 'play' && st.turn === 0 && hadFocus) {
+      if (!force && !openedByKb && !ui.busy && ui.kb && st.phase === 'play' && st.turn === 0 && hadFocus) {
         ui.kbPending = true;
       }
       render();
+    }
+    const ae = document.activeElement;
+    const handTook = !!(ae && ae.classList && ae.classList.contains('hand-card'));
+    if (!handTook) {
+      const ok = restoreFocus(opener);
+      if (!ok && st && ui.screen === 'game' && !ui.busy && st.phase === 'play' && st.turn === 0 && !modalState.open) focusFirstPlayable();
+      else if (!ok && ui.screen === 'menu') restoreFocus($('#btn-play'));
     }
   }
 
@@ -530,15 +651,18 @@
 
   function quedasBoard(q0, q1, total) {
     const a = Math.max(total, q0), b = Math.max(total, q1);
-    return '<div class="q-board">' +
+    const word = total === 1 ? 'queda' : 'quedas';
+    return '<div class="q-board" role="group" aria-label="Quedas na partida">' +
       '<div class="q-side' + (q0 > q1 ? ' lead' : '') + '">' +
-      '  <span class="q-who">Você</span>' +
-      '  <span class="q-row"><span class="quedas big">' + dots(q0, a) + '</span><b class="q-num">' + q0 + '</b></span>' +
+      '  <span class="q-who" aria-hidden="true">Você</span>' +
+      '  <span class="q-row" aria-hidden="true"><span class="quedas big">' + dots(q0, a) + '</span><b class="q-num">' + q0 + '</b></span>' +
+      '  <span class="sr-only">Você: ' + q0 + ' de ' + total + ' ' + word + '</span>' +
       '</div>' +
       '<span class="q-vs" aria-hidden="true">×</span>' +
       '<div class="q-side' + (q1 > q0 ? ' lead' : '') + '">' +
-      '  <span class="q-who">Oponente</span>' +
-      '  <span class="q-row"><span class="quedas big">' + dots(q1, b) + '</span><b class="q-num">' + q1 + '</b></span>' +
+      '  <span class="q-who" aria-hidden="true">Oponente</span>' +
+      '  <span class="q-row" aria-hidden="true"><span class="quedas big">' + dots(q1, b) + '</span><b class="q-num">' + q1 + '</b></span>' +
+      '  <span class="sr-only">Oponente: ' + q1 + ' de ' + total + ' ' + word + '</span>' +
       '</div>' +
       '</div>';
   }
@@ -559,9 +683,9 @@
       '<div class="modal-kicker">Mão ' + dr.dealNo + ' · encerrada</div>' +
       '<h2 class="modal-title" id="modal-title">' + title + '</h2>' +
       '<div class="score-hero">' +
-      '  <div class="side' + (win === 0 ? ' win' : '') + '"><span class="who">Você</span><span class="num">' + a + '</span><span class="tag">' + (g[0] ? '+' + g[0] + (g[0] === 1 ? ' queda' : ' quedas') : '') + '</span></div>' +
+      '  <div class="side' + (win === 0 ? ' win' : '') + '"><span class="who">Você</span><span class="num">' + a + '</span></div>' +
       '  <span class="x">×</span>' +
-      '  <div class="side' + (win === 1 ? ' win' : '') + '"><span class="who">Oponente</span><span class="num">' + b + '</span><span class="tag">' + (g[1] ? '+' + g[1] + (g[1] === 1 ? ' queda' : ' quedas') : '') + '</span></div>' +
+      '  <div class="side' + (win === 1 ? ' win' : '') + '"><span class="who">Oponente</span><span class="num">' + b + '</span></div>' +
       '</div>' +
       '<div class="quedas-gain">' + gainTxt + '</div>' +
       '<div class="quedas-panel"><span class="q-label">Quedas na partida</span>' +
@@ -575,13 +699,32 @@
     openModal(dealModalHTML(), { closable: false });
   }
 
+  function celebrateHTML(won) {
+    if (prefersReducedMotion()) return '';
+    const n = won ? 14 : 8;
+    let s = '<div class="celebrate ' + (won ? 'win' : 'lose') + '" aria-hidden="true">';
+    if (won) s += '<span class="celebrate-rays"></span><span class="celebrate-glow"></span>';
+    for (let i = 0; i < n; i++) {
+      const a = Math.round((i / n) * 360 + (Math.random() * 14 - 7));
+      const d = Math.round((won ? 66 : 44) + Math.random() * (won ? 52 : 38));
+      const sz = ((won ? 3 : 2.2) + Math.random() * 3).toFixed(1);
+      const dl = Math.round(Math.random() * (won ? 170 : 420));
+      const dur = Math.round((won ? 960 : 1400) + Math.random() * 420);
+      s += '<i style="--a:' + a + 'deg;--d:' + d + 'px;--s:' + sz + 'px;--dl:' + dl + 'ms;--dur:' + dur + 'ms"></i>';
+    }
+    return s + '</div>';
+  }
+
   function matchModalHTML() {
     const won = st.winner === 0;
     const s = loadStats();
     const last = st.history[st.history.length - 1];
+    const streakLine = s.streak > 0
+      ? '<div class="quedas-gain">Sequência atual: <b>' + s.streak + '</b> · melhor sequência: <b>' + s.best + '</b></div>'
+      : (s.best > 0 ? '<div class="quedas-gain">Melhor sequência: <b>' + s.best + '</b></div>' : '');
     return (
       '<div class="center">' +
-      '  <div class="hero-emblem"><svg aria-hidden="true"><use href="#ui-trophy"></use></svg></div>' +
+      '  <div class="hero-emblem"><svg aria-hidden="true"><use href="#ui-trophy"></use></svg>' + celebrateHTML(won) + '</div>' +
       '  <div class="modal-kicker">Partida encerrada</div>' +
       '  <h2 class="modal-title" id="modal-title">' + (won ? 'Vitória' : 'Derrota') + '</h2>' +
       '</div>' +
@@ -589,8 +732,8 @@
       '<div class="quedas-panel"><span class="q-label">Quedas finais</span>' +
       quedasBoard(st.quedas[0], st.quedas[1], Math.max(st.target, st.quedas[0], st.quedas[1])) +
       '</div>' +
-      (last ? '<div class="quedas-gain" style="margin-top:10px">Última mão: <b>Você ' + last.points[0] + ' × ' + last.points[1] + ' Oponente</b></div>' : '') +
-      '<div class="quedas-gain">Sequência atual: <b>' + s.streak + '</b> · melhor sequência: <b>' + s.best + '</b></div>' +
+      (last ? '<div class="quedas-gain">Última mão: <b>Você ' + last.points[0] + ' × ' + last.points[1] + ' Oponente</b></div>' : '') +
+      streakLine +
       '<div class="modal-actions">' +
       '  <button class="btn btn-primary" type="button" data-action="play-again" data-autofocus>Jogar novamente</button>' +
       '  <div class="modal-subactions">' +
@@ -602,7 +745,11 @@
   }
 
   function showMatchModal() {
-    openModal(matchModalHTML(), { closable: true });
+    const won = !!(st && st.winner === 0);
+    openModal(matchModalHTML(), { closable: true, cls: won ? 'match-win' : 'match-lose' });
+    setTimeout(function () {
+      $$('#modal-body .celebrate').forEach(function (c) { if (c.parentNode) c.parentNode.removeChild(c); });
+    }, 2100);
   }
 
   function statsHTML() {
@@ -753,7 +900,9 @@
     const quiet = res.pts < 6;
     A.play(quiet ? 'trick' : (res.winner === 0 ? 'win' : 'lose'));
     spawnGain(res.winner, res.pts);
-    await sleep(980 * SPEED);
+    await sleep(460 * SPEED);
+    if (ui.pending && SPEED >= 0.5) markCollect(ui.pending.winner);
+    await sleep(520 * SPEED);
     ui.pending = null;
     render();
     if (res.dealEnd) {
@@ -814,9 +963,12 @@
     if (st.phase !== 'play' || st.turn !== 0 || ui.pending) return false;
     const r = E.swapVira(st, 0);
     if (!r.ok) { A.play('error'); toast('A troca não está disponível agora.'); return false; }
+    const btn = $('#btn-swap');
+    const viaKb = !!(btn && document.activeElement === btn);
     A.play('swap');
     toast('Você trocou o 2 pela vira. O trunfo continua ' + E.SUIT[st.trump].name + '.');
     render();
+    if (viaKb) { ui.kb = true; ui.kbPending = false; focusFirstPlayable(); }
     return true;
   }
 
@@ -846,11 +998,14 @@
     });
     const seg = $('#difficulty-seg');
     seg.addEventListener('keydown', function (ev) {
-      const keys = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 };
-      if (!(ev.key in keys)) return;
-      ev.preventDefault();
+      const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[ev.key];
+      let i = -1;
       const order = ['facil', 'medio', 'dificil'];
-      const i = (order.indexOf(ui.difficulty) + keys[ev.key] + 3) % 3;
+      if (ev.key === 'Home') i = 0;
+      else if (ev.key === 'End') i = 2;
+      else if (step != null) i = (order.indexOf(ui.difficulty) + step + 3) % 3;
+      if (i < 0) return;
+      ev.preventDefault();
       setDifficulty(order[i]);
       $$('.seg-btn', seg)[i].focus();
     });
@@ -898,6 +1053,8 @@
     });
 
     $('#modal-close').addEventListener('click', function () { closeModal(false); });
+    document.addEventListener('keydown', function () { kbMode = true; }, true);
+    document.addEventListener('pointerdown', function () { kbMode = false; }, true);
     $('#modal-scroll').addEventListener('scroll', updateModalFade, { passive: true });
     $('#modal-root').addEventListener('click', function (ev) {
       if (ev.target.dataset && ev.target.dataset.close) closeModal(false);
@@ -917,6 +1074,17 @@
     });
 
     document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Tab' && modalState.open) {
+        const card = $('#modal-root .modal-card');
+        if (!card) return;
+        const f = modalFocusables();
+        if (!f.length) { ev.preventDefault(); card.focus({ preventScroll: true }); return; }
+        const first = f[0], last = f[f.length - 1], ae = document.activeElement;
+        if (!card.contains(ae)) { ev.preventDefault(); (ev.shiftKey ? last : first).focus(); return; }
+        if (ev.shiftKey && ae === first) { ev.preventDefault(); last.focus(); }
+        else if (!ev.shiftKey && ae === last) { ev.preventDefault(); first.focus(); }
+        return;
+      }
       if (ev.key === 'Escape') {
         if (modalState.open) closeModal(false);
       }

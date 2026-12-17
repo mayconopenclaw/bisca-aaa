@@ -255,10 +255,28 @@
     return v;
   }
 
+  function chooseEndgame(st, p, legal) {
+    let best = legal[0], bestVal = -Infinity;
+    for (const i of legal) {
+      const sim = cloneSim(st);
+      playCard(sim, p, i);
+      const v = endgameValue(sim, p, -Infinity, Infinity);
+      if (v > bestVal + 1e-9) { bestVal = v; best = i; }
+    }
+    return best;
+  }
+
   function chooseMedium(st, p) {
+    const legal = legalMoves(st, p);
+    if (!legal.length) return -1;
+    // With the monte empty all remaining cards are public: solve the last tricks exactly.
+    if (st.deck.length === 0 && legal.length > 1) return chooseEndgame(st, p, legal);
+    return chooseMediumCore(st, p, legal);
+  }
+
+  function chooseMediumCore(st, p, legal) {
     const hand = st.hands[p];
     const trump = st.trump;
-    const legal = legalMoves(st, p);
     if (!legal.length) return -1;
 
     if (!st.trick.length) {
@@ -351,8 +369,26 @@
 
   function cloneState(st) { return JSON.parse(JSON.stringify(st)); }
 
+  /* Fast internal clone for simulation/AI (never exposed): same shape as the public state,
+     cards copied shallowly so no branch can alias a played/swapped card. */
+  function cloneSim(st) {
+    const cp = function (c) { return { id: c.id, r: c.r, s: c.s }; };
+    return {
+      seed: st.seed, rng: st.rng, difficulty: st.difficulty, target: st.target,
+      dealNo: st.dealNo, quedas: [st.quedas[0], st.quedas[1]], history: st.history.slice(),
+      winner: st.winner, phase: st.phase,
+      deck: st.deck.map(cp),
+      hands: [st.hands[0].map(cp), st.hands[1].map(cp)],
+      vira: st.vira ? cp(st.vira) : null, trump: st.trump, turn: st.turn, leader: st.leader,
+      trick: st.trick.map(function (t) { return { by: t.by, card: cp(t.card) }; }),
+      points: [st.points[0], st.points[1]], captured: [st.captured[0], st.captured[1]],
+      seen: st.seen.slice(), tricksInDeal: st.tricksInDeal,
+      lastTrick: st.lastTrick, dealResult: st.dealResult
+    };
+  }
+
   function determinize(st, p, seed) {
-    const sim = cloneState(st);
+    const sim = cloneSim(st);
     const known = {};
     sim.hands[p].forEach(function (c) { known[c.id] = 1; });
     sim.seen.forEach(function (id) { known[id] = 1; });
@@ -380,7 +416,7 @@
     while (sim.phase === 'play' && guard++ < 80) {
       const me = sim.turn;
       if (canSwap(sim, me)) swapVira(sim, me);
-      const idx = chooseMedium(sim, me);
+      const idx = chooseMediumCore(sim, me, legalMoves(sim, me));
       if (idx < 0) break;
       const r = playCard(sim, me, idx);
       if (!r.ok) break;
@@ -389,23 +425,58 @@
     return (my - op) + (my > op ? 6 : 0);
   }
 
+  /* Perfect-information minimax for the endgame: once the monte is empty every remaining
+     card is either in our hand, in `seen` or in the opponent's hand (unseen), so no
+     determinization is needed. Small tree (<=3 cards each), deterministic tie-break. */
+  function endgameValue(sim, p, alpha, beta) {
+    if (sim.phase !== 'play') {
+      const my = sim.points[p], op = sim.points[1 - p];
+      return (my - op) + (my > op ? 6 : 0);
+    }
+    const me = sim.turn;
+    const legal = legalMoves(sim, me);
+    const maxing = me === p;
+    let best = maxing ? -Infinity : Infinity;
+    for (const i of legal) {
+      const next = cloneSim(sim);
+      playCard(next, me, i);
+      const v = endgameValue(next, p, alpha, beta);
+      if (maxing) {
+        if (v > best) best = v;
+        if (best > alpha) alpha = best;
+      } else {
+        if (v < best) best = v;
+        if (best < beta) beta = best;
+      }
+      if (beta <= alpha) break;
+    }
+    return best;
+  }
+
   function chooseHard(st, p, samples) {
     const legal = legalMoves(st, p);
     if (legal.length === 1) return legal[0];
+    if (st.deck.length === 0) return chooseEndgame(st, p, legal);
     const N = samples || 24;
     const base = (st.seed ^ Math.imul(st.dealNo, 0x9e3779b1) ^ Math.imul(st.tricksInDeal + 1, 0x85ebca6b) ^ Math.imul(st.points[0] * 31 + st.points[1] * 131 + 1, 0x27d4eb2d)) >>> 0;
-    let best = legal[0], bestVal = -Infinity;
-    for (const i of legal) {
-      let total = 0, count = 0;
-      for (let k = 0; k < N; k++) {
-        const sim = determinize(st, p, (base + Math.imul(k + 1, 0x9e3779b1) + Math.imul(i + 1, 0x85ebca6b)) >>> 0);
-        const r = playCard(sim, p, i);
+    /* Common random numbers: the same N determinized worlds are used to evaluate every
+       legal move, so the comparison is paired (lower variance) and the world is built once. */
+    const totals = legal.map(function () { return 0; });
+    const counts = legal.map(function () { return 0; });
+    for (let k = 0; k < N; k++) {
+      const world = determinize(st, p, (base + Math.imul(k + 1, 0x9e3779b1)) >>> 0);
+      for (let j = 0; j < legal.length; j++) {
+        const sim = cloneSim(world);
+        const r = playCard(sim, p, legal[j]);
         if (!r.ok) continue;
-        total += rollout(sim, p);
-        count++;
+        totals[j] += rollout(sim, p);
+        counts[j]++;
       }
-      const val = count ? total / count : -1e9;
-      if (val > bestVal + 1e-9) { bestVal = val; best = i; }
+    }
+    let best = legal[0], bestVal = -Infinity;
+    for (let j = 0; j < legal.length; j++) {
+      const val = counts[j] ? totals[j] / counts[j] : -1e9;
+      if (val > bestVal + 1e-9) { bestVal = val; best = legal[j]; }
     }
     return best;
   }

@@ -33,7 +33,10 @@ Run UI tests: `export NODE_PATH=$(npm root -g); node tests/play.js dist/bisca-<t
   the 2 becomes the new vira, the trump suit does not change. Still plays a card afterwards.
 - Deal scoring → **quedas**: 61–90 pts = 1; 91–119 = 2; 120 = 3; 60–60 = nobody scores.
   Match: first to **3 quedas** wins. Leader alternates by deal (deal 1 = human, deal 2 = AI…).
-- Difficulty: `facil` | `medio` | `dificil` (AI strength; hard = determinized Monte Carlo).
+- Difficulty: `facil` | `medio` | `dificil` (AI strength: `facil` random + naive greedy;
+  `medio` heuristic + exact alpha-beta endgame once the monte is empty; `dificil` Monte Carlo
+  over N=24 determinized worlds shared by all legal moves (common random numbers) + exact
+  endgame). Determinization may only use public information (own hand, `seen`, vira, sizes).
   `aiChoose`/`aiSwap` are pure queries: they never mutate the state and never consume the shuffle
   RNG (deal order depends only on the seed and the deal number); `aiChoose` returns `-1` when it is
   not that player's turn or the phase is not `play`.

@@ -102,6 +102,32 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.waitForTimeout(1700);
   await shot('10-modal-match');
 
+  // deal animation mid-flight (play again starts a fresh deal)
+  await page.click('#modal-body [data-action="play-again"]');
+  await page.waitForTimeout(190);
+  await shot('10b-deal-animation');
+  await page.waitForTimeout(900);
+
+  // celebration burst: force a win and catch the first moments of the result modal
+  await page.evaluate(function () {
+    const E = BISCA_TEST.engine;
+    const C = function (id) { const p = id.split('|'); return { id: id, r: p[0], s: p[1] }; };
+    const st = E.createMatch({ seed: 7 });
+    st.hands = [[C('A|espadas')], []];
+    st.trick = [{ by: 1, card: C('3|copas') }]; st.leader = 1; st.turn = 0;
+    st.deck = []; st.vira = null; st.trump = 'copas'; st.points = [80, 20];
+    st.quedas = [2, 0]; st.dealNo = 5; st.phase = 'play'; st.seen = ['3|copas'];
+    st.tricksInDeal = 0; st.history = [];
+    BISCA_TEST.loadState(st);
+  });
+  await page.waitForTimeout(400);
+  await page.evaluate(function () { BISCA_TEST.speed(0.25); return BISCA_TEST.play(0); });
+  await page.waitForFunction(function () { const d = BISCA_TEST.dom(); return d.modalOpen && d.modalTitle === 'Vitória'; }, null, { timeout: 6000 });
+  await page.waitForTimeout(420);
+  await shot('10c-celebration');
+  await page.waitForTimeout(2300);
+  await shot('10d-match-settled');
+
   await page.close();
 
   // mobile

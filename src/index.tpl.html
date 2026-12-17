@@ -72,8 +72,8 @@
   </div>
 
   <!-- ============ MENU ============ -->
-  <section id="screen-menu" class="screen menu-screen" aria-label="Menu principal">
-    <button id="btn-sound-menu" class="icon-btn menu-sound" type="button" aria-label="Ativar ou desativar som"></button>
+  <main id="screen-menu" class="screen menu-screen" aria-label="Menu principal">
+    <button id="btn-sound-menu" class="icon-btn menu-sound" type="button" aria-label="Desativar som" aria-pressed="true"></button>
     <div class="menu-inner">
       <div class="brand">
         <div class="brand-fan" id="hero-fan" aria-hidden="true"></div>
@@ -87,10 +87,10 @@
 
       <div class="menu-panel">
         <div class="field-label">Dificuldade do oponente</div>
-        <div class="seg" id="difficulty-seg" role="radiogroup" aria-label="Dificuldade do oponente">
-          <button class="seg-btn" type="button" data-diff="facil" role="radio" aria-checked="false">Fácil</button>
-          <button class="seg-btn" type="button" data-diff="medio" role="radio" aria-checked="true">Médio</button>
-          <button class="seg-btn" type="button" data-diff="dificil" role="radio" aria-checked="false">Difícil</button>
+        <div class="seg" id="difficulty-seg" role="radiogroup" aria-label="Dificuldade do oponente" aria-describedby="diff-hint">
+          <button class="seg-btn" type="button" data-diff="facil" role="radio" aria-checked="false" tabindex="-1">Fácil</button>
+          <button class="seg-btn" type="button" data-diff="medio" role="radio" aria-checked="true" tabindex="0">Médio</button>
+          <button class="seg-btn" type="button" data-diff="dificil" role="radio" aria-checked="false" tabindex="-1">Difícil</button>
           <span class="seg-thumb" aria-hidden="true"></span>
         </div>
         <p class="diff-hint" id="diff-hint"></p>
@@ -105,6 +105,8 @@
           <button id="btn-stats" class="btn btn-ghost" type="button">Estatísticas</button>
         </div>
 
+        <div class="menu-record" id="menu-record" hidden></div>
+
         <div class="menu-foot">
           <span><b>3 quedas</b> vencem a partida</span>
           <span class="dot">·</span>
@@ -115,7 +117,7 @@
       </div>
     </div>
     <div class="menu-credit">Bisca · jogo de vazas de origem portuguesa</div>
-  </section>
+  </main>
 
   <!-- ============ GAME ============ -->
   <section id="screen-game" class="screen game-screen" hidden aria-label="Mesa de bisca">
@@ -128,24 +130,26 @@
         </div>
       </div>
 
-      <div class="scoreboard" aria-label="Placar">
+      <div class="scoreboard" role="group" aria-label="Placar">
         <div class="score-side score-you">
-          <div class="score-head"><span class="score-label">Você</span><span class="quedas" id="quedas-you" aria-label="Quedas"></span></div>
-          <div class="score-pts" id="points-you">0</div>
+          <div class="score-head" aria-hidden="true"><span class="score-label">Você</span><span class="quedas" id="quedas-you"></span></div>
+          <div class="score-pts" id="points-you" aria-hidden="true">0</div>
+          <span class="sr-only" id="score-sr-you">Você: 0 pontos, 0 de 3 quedas</span>
         </div>
         <div class="score-mid">
           <span class="trick-count" id="trick-count">Vaza 1/20</span>
           <span class="score-target" id="score-target">meta 3 quedas</span>
         </div>
         <div class="score-side score-ai">
-          <div class="score-head"><span class="score-label">Oponente</span><span class="quedas" id="quedas-ai" aria-label="Quedas"></span></div>
-          <div class="score-pts" id="points-ai">0</div>
+          <div class="score-head" aria-hidden="true"><span class="score-label">Oponente</span><span class="quedas" id="quedas-ai"></span></div>
+          <div class="score-pts" id="points-ai" aria-hidden="true">0</div>
+          <span class="sr-only" id="score-sr-ai">Oponente: 0 pontos, 0 de 3 quedas</span>
         </div>
       </div>
 
       <div class="top-right">
         <button id="btn-rules-game" class="icon-btn" type="button" aria-label="Como jogar"><svg aria-hidden="true"><use href="#ui-help"></use></svg></button>
-        <button id="btn-sound" class="icon-btn" type="button" aria-label="Ativar ou desativar som"></button>
+        <button id="btn-sound" class="icon-btn" type="button" aria-label="Desativar som" aria-pressed="true"></button>
       </div>
     </header>
 
@@ -161,14 +165,14 @@
           </div>
           <div class="opp-badge" id="opp-diff">Médio</div>
         </div>
-        <div class="opp-hand" id="opp-hand"></div>
+        <div class="opp-hand" id="opp-hand" aria-hidden="true"></div>
       </section>
 
       <section class="table-center" aria-label="Centro da mesa">
         <div class="trick-zone">
           <svg class="trick-mark" aria-hidden="true"><use href="#orn-flourish"/></svg>
-          <div class="trick-cards" id="trick-cards"></div>
-          <div class="trick-prompt" id="trick-prompt" aria-live="polite"></div>
+          <div class="trick-cards" id="trick-cards" role="group" aria-label="Cartas da vaza"></div>
+          <div class="trick-prompt" id="trick-prompt"></div>
         </div>
         <div class="deck-zone">
           <div class="zone-block vira-block">
@@ -177,7 +181,7 @@
           </div>
           <div class="zone-block monte-block">
             <div class="zone-head"><span class="zone-label">Monte</span><span class="monte-count" id="monte-count">33</span></div>
-            <div class="monte-slot" id="monte-slot"></div>
+            <div class="monte-slot" id="monte-slot" aria-hidden="true"></div>
           </div>
           <div class="trump-badge" id="trump-badge">
             <span class="trump-kicker">Trunfo</span>
@@ -193,7 +197,7 @@
             <span class="turn-pill" id="turn-pill">Sua vez</span>
           </div>
           <div class="player-bar-right">
-            <span class="hand-hint" id="hand-hint" hidden>Toque numa carta para jogar</span>
+            <span class="hand-hint" id="hand-hint" hidden>Escolha uma carta para jogar</span>
             <button id="btn-swap" class="btn btn-swap" type="button" hidden>
               <span class="swap-key">2♦</span> Trocar o 2 pela vira
             </button>
@@ -206,12 +210,13 @@
     </main>
   </section>
 
-  <div id="toasts" class="toasts" aria-live="polite" aria-atomic="true"></div>
+  <div id="toasts" class="toasts"></div>
+  <div id="sr-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
   <!-- ============ MODAL ============ -->
   <div id="modal-root" class="modal-root" hidden>
     <div class="modal-backdrop" data-close="1"></div>
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1">
       <button class="modal-close" id="modal-close" type="button" aria-label="Fechar">×</button>
       <div class="modal-scroll" id="modal-scroll"><div class="modal-body" id="modal-body"></div></div>
       <div class="modal-fade" aria-hidden="true"><span>role para ver mais</span></div>

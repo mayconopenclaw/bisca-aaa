@@ -291,23 +291,117 @@ test('AI: every level picks a legal card; swap decision is a boolean', function 
   }
 });
 
-test('AI balance (fixed seeds): hard > medium > easy', function () {
-  function winRate(l0, l1, n) {
-    let w = 0, t = 0;
+test('AI balance (fixed seeds 70000+): ease < medium < hard in deals and margin', function () {
+  function rate(l0, l1, n, seed0) {
+    let w = 0, t = 0, marg = 0;
     for (let i = 0; i < n; i++) {
-      const r = E.simulateDeal(5000 + i, l0, l1);
+      const r = E.simulateDeal(seed0 + i, l0, l1);
       if (r.points[0] > r.points[1]) w++;
       else if (r.points[0] === r.points[1]) t++;
+      marg += r.points[0] - r.points[1];
     }
-    return { w: w / n, t: t / n };
+    return { w: w / n, t: t / n, marg: marg / n };
   }
-  const easyVsMed = winRate('facil', 'medio', 150);
-  const medVsHard = winRate('medio', 'dificil', 120);
-  console.log('     easy vs medium p0 win: ' + easyVsMed.w.toFixed(3) + ' (ties ' + easyVsMed.t.toFixed(3) + ')');
-  console.log('     medium vs hard p0 win: ' + medVsHard.w.toFixed(3) + ' (ties ' + medVsHard.t.toFixed(3) + ')');
-  assert.ok(easyVsMed.w < 0.42, 'easy should lose clearly to medium');
-  assert.ok(medVsHard.w < 0.46, 'medium should lose to hard');
-  assert.ok(medVsHard.w > 0.2, 'medium should not be crushed by hard');
+  const eM = rate('facil', 'medio', 250, 70000);
+  const me = rate('medio', 'facil', 250, 70250);
+  const md = rate('medio', 'dificil', 200, 70500);
+  const dm = rate('dificil', 'medio', 200, 70700);
+  const ed = rate('facil', 'dificil', 100, 70900);
+  console.log('     easy vs medium p0 win ' + eM.w.toFixed(3) + ' (margem ' + eM.marg.toFixed(1) + ') | medium vs easy ' + me.w.toFixed(3) + ' (' + me.marg.toFixed(1) + ')');
+  console.log('     medium vs hard p0 win ' + md.w.toFixed(3) + ' (margem ' + md.marg.toFixed(1) + ') | hard vs medium ' + dm.w.toFixed(3) + ' (' + dm.marg.toFixed(1) + ')');
+  console.log('     easy vs hard p0 win ' + ed.w.toFixed(3) + ' (margem ' + ed.marg.toFixed(1) + ')');
+  assert.ok(eM.w > 0.20 && eM.w < 0.45, 'easy is clearly weaker than medium, not hopeless: ' + eM.w);
+  assert.ok(eM.marg < -8, 'medium out-scores easy: ' + eM.marg);
+  assert.ok(me.w > 0.55 && me.marg > 8, 'medium beats easy from either side');
+  assert.ok(md.w > 0.28 && md.w < 0.48, 'medium stays close to hard: ' + md.w);
+  assert.ok(md.marg < -3 && md.marg > -20, 'hard out-scores medium: ' + md.marg);
+  assert.ok(dm.w > 0.52 && dm.marg > 3, 'hard beats medium from the other seat: ' + dm.w + ' / ' + dm.marg);
+  assert.ok(ed.w < 0.40 && ed.marg < -12, 'hard dominates easy: ' + ed.w);
+});
+
+test('AI balance at match level (fixed seeds 72000+): hard > medium > easy', function () {
+  function matches(l0, l1, n, seed0) {
+    let w = 0, qm = 0;
+    for (let i = 0; i < n; i++) {
+      const r = E.simulateMatch(seed0 + i, l0, l1, 3);
+      if (r.winner === 0) w++;
+      qm += r.quedas[0] - r.quedas[1];
+    }
+    return { w: w / n, qm: qm / n };
+  }
+  const mf = matches('medio', 'facil', 40, 72000);
+  const dm = matches('dificil', 'medio', 30, 72100);
+  const md = matches('medio', 'dificil', 30, 72200);
+  console.log('     match: medium vs easy ' + mf.w.toFixed(2) + ' (quedas ' + mf.qm.toFixed(2) + ') | hard vs medium ' + dm.w.toFixed(2) + ' (' + dm.qm.toFixed(2) + ') | medium vs hard ' + md.w.toFixed(2) + ' (' + md.qm.toFixed(2) + ')');
+  assert.ok(mf.w >= 0.65 && mf.qm > 0.5, 'medium wins most matches vs easy');
+  assert.ok(dm.w >= 0.55 && dm.qm > 0.3, 'hard wins most matches vs medium');
+  assert.ok(md.w <= 0.50 && md.qm < 0, 'medium loses the match series vs hard');
+});
+
+test('AI hard latency: per-move p95 and max stay far below the 120 ms UI budget', function () {
+  const times = [];
+  let dealMs = [];
+  for (let s = 0; s < 3; s++) {
+    const st = E.createMatch({ seed: 75000 + s, difficulty: 'dificil', target: 999 });
+    const t0 = Date.now();
+    let guard = 0;
+    while (st.phase === 'play' && guard++ < 100) {
+      const p = st.turn;
+      if (E.canSwap(st, p) && E.aiSwap(st, 'dificil', p)) E.swapVira(st, p);
+      const a = process.hrtime.bigint();
+      const idx = E.aiChoose(st, 'dificil', p);
+      times.push(Number(process.hrtime.bigint() - a) / 1e6);
+      const r = E.playCard(st, p, idx);
+      assert.strictEqual(r.ok, true);
+    }
+    dealMs.push(Date.now() - t0);
+  }
+  times.sort(function (a, b) { return a - b; });
+  const p95 = times[Math.floor(times.length * 0.95)];
+  const max = times[times.length - 1];
+  const avg = times.reduce(function (a, b) { return a + b; }, 0) / times.length;
+  const worstDeal = Math.max.apply(null, dealMs);
+  console.log('     hard latency: ' + times.length + ' moves avg ' + avg.toFixed(2) + ' ms, p95 ' + p95.toFixed(1) + ' ms, max ' + max.toFixed(1) + ' ms, worst deal ' + worstDeal + ' ms');
+  assert.ok(p95 <= 60, 'hard p95 per move must be well under the 120 ms budget, got ' + p95);
+  assert.ok(max <= 250, 'hard worst move should not stall the UI, got ' + max);
+  assert.ok(worstDeal <= 1500, 'a full hard-vs-hard deal stays fast, got ' + worstDeal + ' ms');
+});
+
+test('AI information: decisions depend only on public info (own hand, seen, vira, counts)', function () {
+  for (let k = 0; k < 6; k++) {
+    const st = E.createMatch({ seed: 78000 + k, difficulty: 'medio', target: 999 });
+    // Advance to a clean mid-deal position (after the trick is cleared, monte still has hidden cards).
+    let guard = 0;
+    while (st.phase === 'play' && guard++ < 60 && (st.tricksInDeal < 4 || st.trick.length)) {
+      const p = st.turn;
+      if (E.canSwap(st, p) && E.aiSwap(st, 'medio', p)) E.swapVira(st, p);
+      assert.strictEqual(E.playCard(st, p, E.aiChoose(st, 'medio', p)).ok, true);
+    }
+    assert.ok(st.deck.length > 3, 'still has hidden monte cards');
+    const me2 = st.turn, hid = 1 - st.turn;
+    const hiddenDeck = st.deck.slice(1).map(function (c) { return c.id; });
+    const oppHand = st.hands[hid].map(function (c) { return c.id; });
+    const alt = E.cloneState(st);
+    // Same sizes, same public info; swap the hidden opponent hand with hidden monte cards
+    // and reverse the monte order. A cheating AI would now see different cards and could differ.
+    const m = Math.min(alt.hands[hid].length, alt.deck.length - 1);
+    for (let i = 0; i < m; i++) {
+      const tmp = alt.hands[hid][i];
+      alt.hands[hid][i] = alt.deck[1 + i];
+      alt.deck[1 + i] = tmp;
+    }
+    alt.deck = [alt.deck[0]].concat(alt.deck.slice(1).reverse());
+    assert.notDeepStrictEqual(alt.hands[hid].map(function (c) { return c.id; }), oppHand, 'test setup changed the hidden hand');
+    assert.notDeepStrictEqual(alt.deck.slice(1).map(function (c) { return c.id; }), hiddenDeck, 'test setup changed the hidden monte');
+    const snap = JSON.stringify(st);
+    for (const level of ['facil', 'medio', 'dificil']) {
+      const a = E.aiChoose(st, level, me2);
+      const b = E.aiChoose(alt, level, me2);
+      assert.ok(E.legalMoves(st, me2).indexOf(a) >= 0, level + ': legal pick');
+      assert.strictEqual(a, b, 'state ' + k + ' level ' + level + ': decision changed when only hidden cards changed (' + a + ' vs ' + b + ')');
+    }
+    assert.strictEqual(JSON.stringify(st), snap, 'information query mutated the real state');
+  }
 });
 
 test('match simulation terminates and winner has target quedas', function () {
