@@ -308,7 +308,7 @@
     }
     const freshNow = ui.freshIds || {};
 
-    const playable = st.phase === 'play' && st.turn === 0 && !ui.busy;
+    const playable = st.phase === 'play' && st.turn === 0 && !ui.busy && !modalState.open;
     const legal = playable ? E.legalMoves(st, 0) : [];
 
     let rebuilt = false;
@@ -359,13 +359,12 @@
       b.classList.toggle('unplayable', !playable);
     });
 
-    if (rebuilt && ui.kbPending && playable) {
-      ui.kbPending = false;
-      const first = wrap.querySelector('.hand-card:not(:disabled)');
-      if (first) first.focus({ preventScroll: true });
+    if (ui.kbPending && playable) {
+      const first = wrap.querySelector('.hand-card:not(.illegal):not(:disabled)') || wrap.querySelector('.hand-card:not(:disabled)');
+      if (first) { ui.kbPending = false; first.focus({ preventScroll: true }); }
     }
 
-    const swapOn = E.canSwap(st, 0) && !ui.busy && !ui.pending;
+    const swapOn = E.canSwap(st, 0) && !ui.busy && !ui.pending && !modalState.open;
     $('#btn-swap').hidden = !swapOn;
 
     wrap.classList.toggle('my-turn', !!playable);
@@ -479,9 +478,11 @@
     modalState.open = true;
     modalState.closable = opts.closable !== false;
     modalState.onClose = opts.onClose || null;
+    if (st && ui.screen === 'game') render();
     requestAnimationFrame(updateModalFade);
     setTimeout(updateModalFade, 60);
     setTimeout(function () {
+      if (!modalState.open) return;
       const f = root.querySelector('[data-autofocus]') || root.querySelector('.modal-actions .btn-primary');
       if (f) { try { f.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
     }, 50);
@@ -491,15 +492,29 @@
     const root = $('#modal-root');
     if (!root || root.hidden) return;
     if (!force && !modalState.closable) { A.play('error'); return; }
+    const hadFocus = root.contains(document.activeElement);
     root.hidden = true;
     modalState.open = false;
     modalState.closable = true;
     const cb = modalState.onClose;
     modalState.onClose = null;
-    if (cb) cb();
+    if (cb && !force) cb();
+    if (st && ui.screen === 'game') {
+      if (!force && !modalState.open && !ui.busy && ui.kb && st.phase === 'play' && st.turn === 0 && hadFocus) {
+        ui.kbPending = true;
+      }
+      render();
+    }
   }
 
   function addQuitModal() {
+    if (!st || modalState.open) return false;
+    if (ui.busy || ui.pending || (st.phase === 'play' && st.turn === 1)) {
+      A.play('error');
+      toast('Aguarde a vaza terminar.');
+      return false;
+    }
+    A.play('click');
     openModal(
       '<div class="modal-kicker">Partida em andamento</div>' +
       '<h2 class="modal-title" id="modal-title">Deixar a <em>mesa</em>?</h2>' +
@@ -510,6 +525,7 @@
       '</div>',
       { closable: true }
     );
+    return true;
   }
 
   function quedasBoard(q0, q1, total) {
@@ -616,7 +632,10 @@
     );
   }
 
-  function openStats() { openModal(statsHTML(), { closable: true }); }
+  function openStats() {
+    const backToResult = !!(st && st.phase === 'matchEnd');
+    openModal(statsHTML(), { closable: true, onClose: backToResult ? showMatchModal : null });
+  }
 
   function rulesHTML() {
     return (
@@ -688,8 +707,13 @@
 
   async function kickoff() {
     if (!st || st.phase !== 'play' || st.turn !== 1) { render(); return; }
-    ui.busy = true;
-    try { await aiTurn(); } finally { ui.busy = false; render(); }
+    const own = !ui.busy;
+    if (own) ui.busy = true;
+    try { await aiTurn(); } finally {
+      if (own) ui.busy = false;
+      render();
+      if (!ui.busy && ui.kb && st && st.phase === 'play' && st.turn === 0 && !modalState.open) focusFirstPlayable();
+    }
   }
 
   async function aiTurn() {
@@ -776,17 +800,18 @@
     } finally {
       ui.busy = false;
       if (st) render();
-      if (ui.kb && st && st.phase === 'play' && st.turn === 0) focusFirstPlayable();
+      if (ui.kb && st && st.phase === 'play' && st.turn === 0 && !modalState.open) focusFirstPlayable();
     }
   }
 
   function focusFirstPlayable() {
-    const b = $('#player-hand .hand-card:not(:disabled)');
+    const b = $('#player-hand .hand-card:not(.illegal):not(:disabled)') || $('#player-hand .hand-card:not(:disabled)');
     if (b) b.focus({ preventScroll: true });
   }
 
   function doSwap() {
     if (!st || ui.busy || modalState.open) return false;
+    if (st.phase !== 'play' || st.turn !== 0 || ui.pending) return false;
     const r = E.swapVira(st, 0);
     if (!r.ok) { A.play('error'); toast('A troca não está disponível agora.'); return false; }
     A.play('swap');
@@ -796,15 +821,22 @@
   }
 
   async function nextDealFlow() {
-    if (!st || st.phase !== 'dealEnd') return;
-    closeModal(true);
-    E.nextDeal(st);
-    ui.pending = null; ui.trickSig = ''; ui.handSig = ''; ui.oppSig = ''; ui.viraSig = ''; ui.monteSig = '';
-    ui.prevHandIds = null; ui.freshIds = null; ui.kbPending = false;
-    $('#float-layer').innerHTML = '';
-    A.play('deal');
-    render();
-    if (st.turn === 1) await kickoff();
+    if (!st || st.phase !== 'dealEnd' || ui.busy) return false;
+    ui.busy = true;
+    try {
+      closeModal(true);
+      E.nextDeal(st);
+      ui.pending = null; ui.trickSig = ''; ui.handSig = ''; ui.oppSig = ''; ui.viraSig = ''; ui.monteSig = '';
+      ui.prevHandIds = null; ui.freshIds = null; ui.kbPending = ui.kb;
+      $('#float-layer').innerHTML = '';
+      A.play('deal');
+      render();
+      if (st.turn === 1) await kickoff();
+      return true;
+    } finally {
+      ui.busy = false;
+      if (st) render();
+    }
   }
 
   /* ---------- bindings ---------- */
@@ -832,7 +864,7 @@
     $('#btn-home').addEventListener('click', function () {
       if (!st) { goMenu(); return; }
       if (st.phase === 'matchEnd') { goMenu(); return; }
-      A.play('click');
+      if (modalState.open) return;
       addQuitModal();
     });
     $('#btn-swap').addEventListener('click', doSwap);
@@ -859,7 +891,7 @@
       cards[next].focus();
     });
     handWrap.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Enter' || ev.key === ' ') {
+      if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Spacebar') {
         const b = ev.target.closest('.hand-card');
         if (b && !b.disabled) ui.kb = true;
       }
@@ -871,6 +903,7 @@
       if (ev.target.dataset && ev.target.dataset.close) closeModal(false);
     });
     $('#modal-body').addEventListener('click', function (ev) {
+      if (!modalState.open) return;
       const el = ev.target.closest('[data-action]');
       if (!el) return;
       const action = el.dataset.action;
