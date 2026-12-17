@@ -1,0 +1,56 @@
+# BISCA — single-file HTML game (AAA)
+
+Deliverable: **one self-contained HTML** (zero network requests), pt-BR, works from `file://`,
+desktop 1280×720 + mobile 390×844. Source is multi-file; `build.py` inlines everything.
+
+## Repo layout
+```
+src/engine.js      pure rules + AI (no DOM; also loadable in Node via require)
+src/audio.js       procedural WebAudio SFX (window.BiscaAudio)
+src/ui.js          DOM rendering, flow, modals, persistence, test hooks
+src/style.css      all CSS (procedural card art, table, animations)
+src/index.tpl.html shell with {{CSS}} / {{JS}} placeholders + hidden SVG suit symbols
+build.py           concat src -> dist/bisca-<tag>.html
+tests/engine.test.js  node: rules, fuzz, AI balance
+tests/play.js      Playwright: UI flow, console errors, mobile, a11y basics
+tests/shots.js     Playwright: screenshots every screen/state -> reviews/<tag>/
+```
+Build: `python3 build.py <tag>` → `dist/bisca-<tag>.html`.
+Run node tests: `node tests/engine.test.js`.
+Run UI tests: `export NODE_PATH=$(npm root -g); node tests/play.js dist/bisca-<tag>.html <tag>`.
+
+## Rules (authoritative for this build)
+- 40-card deck: ranks A, 7, R (Rei), V (Valete), D (Dama), 6, 5, 4, 3, 2 × suits Copas, Espadas, Ouros, Paus.
+- Points: A=11, 7=10, R=4, V=3, D=2, rest 0 → **120 per deal**. Strength: A>7>R>V>D>6>5>4>3>2.
+- 2 players (0 = human, 1 = AI). 3 cards each. Next card is the **vira** (turned face-up at
+  the bottom of the monte); its suit is the **trump** for the whole deal. 34 cards in the monte including vira.
+- Trick: leader plays any card; follower **must follow suit if able**, otherwise any card.
+  Highest trump wins; else highest card of the led suit. Winner collects both cards' points.
+- After a trick, if the monte has cards: winner draws first, then loser (from the top; the vira is
+  the last card drawn). 20 tricks per deal (3 + 17 drawn = 20 cards each).
+- **Swap**: a player holding the 2 of trumps, on their turn, while the monte has more than one
+  card (i.e. `deck.length > 1`), may swap that 2 for the vira (`E.canSwap` / `E.swapVira`);
+  the 2 becomes the new vira, the trump suit does not change. Still plays a card afterwards.
+- Deal scoring → **quedas**: 61–90 pts = 1; 91–119 = 2; 120 = 3; 60–60 = nobody scores.
+  Match: first to **3 quedas** wins. Leader alternates by deal (deal 1 = human, deal 2 = AI…).
+- Difficulty: `facil` | `medio` | `dificil` (AI strength; hard = determinized Monte Carlo).
+
+## Test hooks (do not remove)
+`window.BISCA_TEST`:
+- `start({seed, difficulty, target})`, `state()` (deep clone), `loadState(obj)` / `patch(obj)`, `speed(0|1)`
+- `play(idx)` → Promise (full UI flow including AI reply + trick animation/modal), `swap()` (human swap),
+  `aiStep()` maybe; `engine` (the `BiscaEngine` API), `dom()` (layout probe: overflow, ids)
+- `window.BiscaEngine` is the engine (also `module.exports` in Node).
+
+## Engine API
+`createMatch({seed,difficulty,target})`, `startDeal(st)`, `nextDeal(st)`, `playCard(st,p,idx)` →
+`{ok, error?, trickComplete, winner?, pts?, cards?, dealEnd?, matchEnd?}`,
+`legalMoves(st,p)`, `canSwap(st,p)`, `swapVira(st,p)`, `aiChoose(st,level,p)`, `aiSwap(st,level,p)`,
+`simulateDeal(seed,level0,level1)`, `scoreDeal([a,b])`, `handOrder(st)` (player 0, sorted indices: trumps last),
+`cloneState(st)`, `pointsOf/strengthOf/cardName`, `SUITS`, `RANKS`, `VERSION`.
+
+## Design direction
+Deep green felt table, gold art-deco accents, cream cards with 4-colour Spanish suits (copas red,
+espadas navy, ouros gold, paus green), navy card backs with gold pattern. No external fonts/images/sounds.
+Motion: deal, card play, trick reveal, winner glow, score count. pt-BR UI. Keyboard: cards are buttons,
+arrow keys move, Enter/Space play, Esc closes modal. Persist stats + prefs in localStorage.
