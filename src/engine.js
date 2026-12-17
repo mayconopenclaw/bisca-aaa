@@ -315,10 +315,26 @@
 
   function strIsAtMost(c, n) { return strengthOf(c) <= n; }
 
+  /* AI dice must not consume st.rng: that stream belongs to the deck shuffle, so an AI
+     coin flip would silently reorder every future deal (and aiChoose/aiSwap would stop
+     being pure queries). Derive the roll from the visible state instead. */
+  function aiRoll(st, p, salt) {
+    let h = (0x811c9dc5 ^ (st.seed | 0) ^ Math.imul(st.rng | 0, 0x27d4eb2d)) >>> 0;
+    const mix = function (v) { h = Math.imul(h ^ (v | 0), 0x01000193) >>> 0; };
+    mix(st.dealNo); mix(st.tricksInDeal); mix(st.turn); mix(p); mix(salt);
+    mix(st.points[0] * 131 + st.points[1] * 977 + st.quedas[0] * 17 + st.quedas[1] * 7);
+    const text = st.hands[p].map(function (c) { return c.id; }).join(',') + '|' +
+      (st.trick.length ? st.trick[0].card.id : '') + '|' + st.hands[1 - p].length;
+    for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
+    h = (h ^ (h >>> 16)) >>> 0; h = Math.imul(h, 0x85ebca6b) >>> 0;
+    h = (h ^ (h >>> 13)) >>> 0; h = Math.imul(h, 0xc2b2ae35) >>> 0;
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+
   function chooseEasy(st, p) {
     const legal = legalMoves(st, p);
     if (legal.length === 1) return legal[0];
-    if (next(st) < 0.5) return legal[Math.floor(next(st) * legal.length)];
+    if (aiRoll(st, p, 1) < 0.5) return legal[Math.floor(aiRoll(st, p, 2) * legal.length)];
     // Greedy but naive: only fights for tricks worth >= 10 points, never plans ahead.
     if (st.trick.length) {
       const opp = st.trick[0].card;
@@ -326,11 +342,11 @@
         const winners = legal.filter(function (i) { return beats(st.hands[p][i], opp, st.trump); });
         if (winners.length) {
           winners.sort(function (a, b) { return winCost(st.hands[p][a], st.trump) - winCost(st.hands[p][b], st.trump); });
-          if (next(st) < 0.75) return winners[0];
+          if (aiRoll(st, p, 4) < 0.75) return winners[0];
         }
       }
     }
-    return legal[Math.floor(next(st) * legal.length)];
+    return legal[Math.floor(aiRoll(st, p, 2) * legal.length)];
   }
 
   function cloneState(st) { return JSON.parse(JSON.stringify(st)); }
@@ -396,16 +412,16 @@
 
   function aiSwap(st, level, p) {
     p = p == null ? 1 : p;
-    level = level || 'medio';
+    level = level || (st && st.difficulty) || 'medio';
     if (!canSwap(st, p)) return false;
-    if (level === 'facil') return next(st) < 0.55; // easy sometimes forgets the swap
+    if (level === 'facil') return aiRoll(st, p, 3) < 0.55; // easy sometimes forgets the swap
     return true;
   }
 
   function aiChoose(st, level, p) {
     p = p == null ? 1 : p;
-    level = level || st.difficulty || 'medio';
     if (!st || st.phase !== 'play' || st.turn !== p) return -1;
+    level = level || st.difficulty || 'medio';
     if (level === 'facil') return chooseEasy(st, p);
     if (level === 'dificil') return chooseHard(st, p);
     return chooseMedium(st, p);

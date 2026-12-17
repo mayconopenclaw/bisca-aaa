@@ -1,0 +1,45 @@
+# Bisca — jogo de cartas em HTML único
+
+Jogo de **bisca** (2 jogadores, baralho de 40 cartas) entregue como **um único `.html`
+autocontido**: sem CDN, sem fontes externas, sem imagens ou áudio externos. As cartas são
+desenhadas em CSS/SVG e os sons são sintetizados em WebAudio.
+
+## Entregáveis
+- `dist/bisca-final.html` — build final (também em `~/pesquisas/bisca-aaa/`).
+- `dist/bisca-v1.html`, `bisca-v2.html`… — versões por rodada de revisão.
+
+## Regras implementadas
+- Baralho de 40 cartas: **A, 7, R, V, D, 6, 5, 4, 3, 2** em Copas, Espadas, Ouros e Paus.
+- Noves: 3 cartas para cada jogador; a próxima é a **vira** (define o trunfo e é a última comprada).
+- Vaza: obrigatório seguir o naipe; trunfo mais alto vence; senão a maior do naipe puxado.
+- Pontos: A=11, 7=10, R=4, V=3, D=2 → **120 por mão**; 20 vazas por mão.
+- Após a vaza, o vencedor compra primeiro, o outro depois (vira por último).
+- **Troca do 2 pela vira**: quem tem o 2 do trunfo troca pela vira na sua vez enquanto o monte
+  tiver mais de uma carta; o 2 vira a nova vira e o trunfo não muda.
+- Quedas: 61–90 = 1 · 91–119 = 2 · 120 = 3 · 60–60 = ninguém. Partida até **3 quedas**.
+- Dificuldades: **Fácil**, **Médio**, **Difícil** (IA por heurística e Monte Carlo determinizado).
+
+## Desenvolvimento
+```
+src/engine.js      regras + IA (também carrega em Node)
+src/audio.js       SFX WebAudio
+src/ui.js          DOM, fluxo, modais, localStorage, BISCA_TEST
+src/style.css      todo o CSS (cartas, mesa, animações)
+src/index.tpl.html shell com {{CSS}} / {{JS}}
+build.py           concatena e inembutura → dist/bisca-<tag>.html
+tests/engine.test.js   regras, fuzz e equilíbrio da IA (Node)
+tests/play.js          fluxo completo, mobile, teclado, erros de console (Playwright)
+tests/shots.js         galeria de screenshots (reviews/<tag>/)
+```
+```
+python3 build.py <tag>
+node tests/engine.test.js
+export NODE_PATH=$(npm root -g)
+node tests/play.js dist/bisca-<tag>.html <tag>
+node tests/shots.js dist/bisca-<tag>.html <tag>
+```
+
+## Processo de revisão
+Três rodadas com três agentes cada (regras, interface/IA, QA/acessibilidade), cada um
+audita, corrige e implementa melhorias, com build e testes ao final. O detalhamento está em
+`CONTRACT.md` e nos relatórios `reviews/`.

@@ -215,6 +215,51 @@ async function fullMatch(page) {
     st = await page.evaluate(function () { return BISCA_TEST.state(); });
     ok(st.hands[0].length <= beforeHand && (st.tricksInDeal >= 1 || st.trick.length === 1 || st.phase !== 'play'), 'legal card advances the game');
 
+    /* ---- rules in the UI: swap while responding, visibility, follow-suit recomputed ---- */
+    const swapState = await page.evaluate(function () {
+      const E = BISCA_TEST.engine;
+      const C = function (id) { const q = id.split('|'); return { id: id, r: q[0], s: q[1] }; };
+      const human = [C('2|copas'), C('A|ouros')];
+      const opp = [C('7|espadas'), C('3|paus')];
+      const trick = [{ by: 1, card: C('6|paus') }];
+      const seen = ['6|paus'];
+      const used = human.concat(opp).map(function (c) { return c.id; }).concat(seen);
+      const st = E.createMatch({ seed: 93 });
+      st.hands = [human, opp];
+      st.deck = [C('5|paus')].concat(E.ALL.filter(function (c) { return used.indexOf(c.id) < 0 && c.id !== '5|paus'; })
+        .map(function (c) { return { id: c.id, r: c.r, s: c.s }; }));
+      st.vira = st.deck[0]; st.trump = 'copas'; st.turn = 0; st.leader = 1; st.phase = 'play';
+      st.trick = trick; st.seen = seen; st.points = [10, 11]; st.tricksInDeal = 2; st.quedas = [0, 0]; st.dealNo = 1;
+      BISCA_TEST.speed(0);
+      BISCA_TEST.loadState(st);
+      return { vis: BISCA_TEST.dom().swapVisible, legal: E.legalMoves(BISCA_TEST.state(), 0) };
+    });
+    ok(swapState.vis === true && swapState.legal.length === 2, 'swap button shows while responding, human is void in the led suit');
+    await page.click('#btn-swap');
+    await page.waitForTimeout(150);
+    const swapAfter = await page.evaluate(function () { return { st: BISCA_TEST.state(), vis: BISCA_TEST.dom().swapVisible }; });
+    st = swapAfter.st;
+    ok(st.hands[0].some(function (c) { return c.id === '5|paus'; }) && st.vira.id === '2|copas' && st.deck[0].id === '2|copas' &&
+      st.trump === 'copas' && st.trick.length === 1 && swapAfter.vis === false,
+      'UI: swap while responding moves the vira into the hand, 2 becomes the vira, trick and trump unchanged, button hides');
+    const respLegacy = await page.evaluate(function () {
+      const E = BISCA_TEST.engine;
+      const s = BISCA_TEST.state();
+      const illegal = Array.from(document.querySelectorAll('#player-hand .hand-card.illegal')).map(function (b) { return b.dataset.id; });
+      const badIdx = s.hands[0].findIndex(function (c) { return c.id === 'A|ouros'; });
+      return { illegal: illegal, legal: E.legalMoves(s, 0).map(function (i) { return s.hands[0][i].id; }), badIdx: badIdx };
+    });
+    ok(respLegacy.legal.length === 1 && respLegacy.legal[0] === '5|paus' && respLegacy.illegal.length === 1 && respLegacy.illegal[0] === 'A|ouros',
+      'UI: after the swap only the received vira follows the led suit (A|ouros marked illegal)');
+    const playBad = await page.evaluate(function (i) { return BISCA_TEST.playBtn(i); }, respLegacy.badIdx);
+    const afterBad = await page.evaluate(function () { return { hand: BISCA_TEST.state().hands[0].length, trick: BISCA_TEST.state().trick.length, toast: !!document.querySelector('.toast') }; });
+    const playGood = await page.evaluate(function () { const s = BISCA_TEST.state(); return BISCA_TEST.play(s.hands[0].findIndex(function (c) { return c.id === '5|paus'; })); });
+    await page.waitForTimeout(200);
+    st = await page.evaluate(function () { return BISCA_TEST.state(); });
+    ok(playBad === false && afterBad.hand === 2 && afterBad.trick === 1 && afterBad.toast === true, 'UI: illegal card after the swap is refused with a toast and no state change');
+    ok(playGood !== false && st.tricksInDeal === 3 && st.points[0] + st.points[1] === 21 && st.deck.length === 33 && st.vira.id === '2|copas',
+      'UI: following suit with the received vira completes the trick, draws two cards and keeps the new vira at the bottom');
+
     await page.close();
 
     /* ================= mobile ================= */

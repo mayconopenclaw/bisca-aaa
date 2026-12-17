@@ -19,6 +19,15 @@ function base(partial) {
   }, partial || {});
 }
 
+/* 40-card forced state: deck = [viraCard] + every card not in hands/trick/seen (vira at the bottom) */
+function fullState(parts) {
+  const used = parts.hands[0].concat(parts.hands[1]).map(function (c) { return c.id; })
+    .concat((parts.trick || []).map(function (t) { return t.card.id; })).concat(parts.seen || []);
+  const deck = [parts.vira].concat(E.ALL.filter(function (c) { return used.indexOf(c.id) < 0 && c.id !== parts.vira.id; })
+    .map(function (c) { return { id: c.id, r: c.r, s: c.s }; }));
+  return base(Object.assign({ deck: deck, vira: deck[0], seen: [] }, parts));
+}
+
 function idsOf(st) {
   return st.hands[0].concat(st.hands[1]).concat(st.deck).map(function (c) { return c.id; })
     .concat(st.seen.slice());
@@ -245,7 +254,8 @@ test('fuzz: random legal play over 80 deals keeps every invariant', function () 
         assert.strictEqual(st.leader, r.winner);
       }
       checkConservation(st, 'fuzz seed ' + seed);
-      if (st.deck.length) assert.strictEqual(st.deck[0].s === st.trump || true, true);
+      if (st.deck.length) assert.strictEqual(st.vira.id, st.deck[0].id, 'vira is the bottom card of the monte');
+      else assert.strictEqual(st.vira, null, 'no vira once the monte is empty');
     }
     assert.strictEqual(st.tricksInDeal, 20);
     assert.strictEqual(st.points[0] + st.points[1], 120);
@@ -306,6 +316,350 @@ test('match simulation terminates and winner has target quedas', function () {
     assert.ok(m.deals >= 1 && m.deals <= 20);
     assert.ok(m.quedas[0] >= 3 || m.quedas[1] >= 3);
     assert.strictEqual(m.winner, m.quedas[0] >= 3 ? 0 : 1);
+  }
+});
+
+test('swap while responding: trick untouched, received vira must follow the led suit', function () {
+  /* 40-card state: opponent led 6|paus; human holds 2|copas + A|ouros (void in paus) */
+  const st = fullState({
+    trump: 'copas', turn: 0, leader: 1, points: [10, 11], tricksInDeal: 2, captured: [2, 2],
+    hands: [[C('2|copas'), C('A|ouros')], [C('7|espadas'), C('3|paus')]],
+    trick: [{ by: 1, card: C('6|paus') }], seen: ['6|paus'], vira: C('5|paus')
+  });
+  checkConservation(st, 'swap-respond start');
+  assert.strictEqual(st.deck[0].id, '5|paus');
+  assert.strictEqual(E.canSwap(st, 0), true);
+  assert.deepStrictEqual(E.legalMoves(st, 0), [0, 1], 'void in paus: both cards legal before the swap');
+
+  const r = E.swapVira(st, 0);
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.received.id, '5|paus');
+  assert.strictEqual(r.given.id, '2|copas');
+  assert.deepStrictEqual(st.hands[0].map(function (c) { return c.id; }), ['5|paus', 'A|ouros']);
+  assert.strictEqual(st.deck[0].id, '2|copas', '2 becomes the new vira at the bottom');
+  assert.strictEqual(st.deck.length, 35, 'swap does not change the size of the monte');
+  assert.strictEqual(st.vira.id, '2|copas');
+  assert.strictEqual(st.trump, 'copas', 'trump suit unchanged');
+  assert.strictEqual(st.turn, 0, 'still the same player to play');
+  assert.deepStrictEqual(st.trick.map(function (t) { return t.card.id; }), ['6|paus'], 'trick untouched');
+  checkConservation(st, 'swap-respond after swap');
+  assert.strictEqual(E.canSwap(st, 0), false, 'no 2 of trumps left');
+  assert.deepStrictEqual(E.legalMoves(st, 0), [0], 'the received 5|paus is now the only card that follows suit');
+
+  /* illegal play after the swap must be rejected without touching anything */
+  const snap = JSON.stringify(st);
+  assert.strictEqual(E.playCard(st, 0, 1).ok, false);
+  assert.strictEqual(JSON.stringify(st), snap, 'illegal play leaves the state byte-identical');
+
+  /* the only legal card completes the trick: 6|paus beats 5|paus */
+  const top = st.deck[st.deck.length - 1].id, second = st.deck[st.deck.length - 2].id;
+  const res = E.playCard(st, 0, 0);
+  assert.strictEqual(res.ok, true);
+  assert.strictEqual(res.winner, 1);
+  assert.strictEqual(res.pts, 0);
+  assert.strictEqual(st.hands[1][st.hands[1].length - 1].id, top, 'winner draws first (top of monte)');
+  assert.strictEqual(st.hands[0][st.hands[0].length - 1].id, second, 'loser draws second');
+  assert.strictEqual(st.vira.id, '2|copas', 'new vira stays at the bottom until the last draw');
+  assert.strictEqual(st.deck[0].id, '2|copas');
+});
+
+test('swapped-in vira is the last card drawn: its new owner is the loser of that trick', function () {
+  const st = base({
+    trump: 'copas', turn: 0, leader: 1, deck: [C('7|copas'), C('4|espadas')], vira: C('7|copas'),
+    hands: [[C('2|copas'), C('A|ouros')], [C('3|paus')]],
+    trick: [{ by: 1, card: C('6|paus') }], seen: ['6|paus']
+  });
+  assert.strictEqual(E.canSwap(st, 0), true);
+  assert.strictEqual(E.swapVira(st, 0).ok, true);
+  assert.deepStrictEqual(st.deck.map(function (c) { return c.id; }), ['2|copas', '4|espadas']);
+  assert.deepStrictEqual(E.legalMoves(st, 0), [0, 1], 'void in paus, free to choose');
+  // 7|copas is trump: the human wins with it, draws the top card; the loser draws the new vira
+  const res = E.playCard(st, 0, st.hands[0].findIndex(function (c) { return c.id === '7|copas'; }));
+  assert.strictEqual(res.ok, true);
+  assert.strictEqual(res.winner, 0);
+  assert.strictEqual(res.pts, 10, 'the 7 of trumps is worth 10 points');
+  assert.deepStrictEqual(st.hands[0].map(function (c) { return c.id; }), ['A|ouros', '4|espadas'], 'winner draws the top card');
+  assert.deepStrictEqual(st.hands[1].map(function (c) { return c.id; }), ['3|paus', '2|copas'], 'loser draws the new vira (2|copas) last');
+  assert.strictEqual(st.deck.length, 0);
+  assert.strictEqual(st.vira, null, 'no vira left once the monte is empty');
+  assert.strictEqual(st.tricksInDeal, 1);
+});
+
+test('swap boundaries: deck.length 1 or 0 blocks it, deck.length 2 allows it', function () {
+  function mk(deck) {
+    return base({
+      trump: 'copas', turn: 0, leader: 0, deck: deck, vira: deck.length ? deck[0] : null,
+      hands: [[C('2|copas'), C('A|ouros')], [C('5|paus')]]
+    });
+  }
+  let st = mk([C('7|copas')]);
+  const snap1 = JSON.stringify(st);
+  assert.strictEqual(E.canSwap(st, 0), false);
+  assert.strictEqual(E.swapVira(st, 0).ok, false);
+  assert.strictEqual(JSON.stringify(st), snap1, 'blocked swap does not mutate');
+
+  st = mk([]);
+  const snap0 = JSON.stringify(st);
+  assert.strictEqual(E.canSwap(st, 0), false);
+  assert.strictEqual(E.swapVira(st, 0).ok, false);
+  assert.strictEqual(JSON.stringify(st), snap0);
+
+  st = mk([C('7|copas'), C('3|paus')]);
+  assert.strictEqual(E.canSwap(st, 0), true, 'monte with 2 cards still allows the swap');
+  assert.strictEqual(E.swapVira(st, 0).ok, true);
+  assert.deepStrictEqual(st.hands[0].map(function (c) { return c.id; }), ['7|copas', 'A|ouros']);
+  assert.deepStrictEqual(st.deck.map(function (c) { return c.id; }), ['2|copas', '3|paus']);
+  assert.strictEqual(E.canSwap(st, 0), false);
+});
+
+test('swap ownership: only the 2 of the trump suit, only on its owner turn, only that index', function () {
+  const st0 = base({
+    trump: 'copas', turn: 1, leader: 0, deck: [C('7|copas'), C('3|paus')], vira: C('7|copas'),
+    hands: [[C('2|copas'), C('A|ouros')], [C('5|paus')]]
+  });
+  const snap = JSON.stringify(st0);
+  assert.strictEqual(E.canSwap(st0, 0), false, 'not the human turn');
+  assert.strictEqual(E.canSwap(st0, 1), false, 'AI does not hold the 2 of trumps');
+  assert.strictEqual(E.swapVira(st0, 0).ok, false);
+  assert.strictEqual(JSON.stringify(st0), snap);
+
+  const wrongSuit = base({
+    trump: 'copas', turn: 0, leader: 0, deck: [C('7|copas'), C('3|paus')], vira: C('7|copas'),
+    hands: [[C('2|espadas'), C('A|ouros')], [C('5|paus')]]
+  });
+  assert.strictEqual(E.canSwap(wrongSuit, 0), false, '2 of a side suit is not swappable');
+  assert.strictEqual(E.swapVira(wrongSuit, 0).ok, false);
+
+  const twoTwos = base({
+    trump: 'copas', turn: 0, leader: 0, deck: [C('7|copas'), C('3|paus')], vira: C('7|copas'),
+    hands: [[C('2|espadas'), C('2|copas'), C('A|ouros')], [C('5|paus')]]
+  });
+  assert.strictEqual(E.canSwap(twoTwos, 0), true);
+  assert.strictEqual(E.swapVira(twoTwos, 0).ok, true);
+  assert.deepStrictEqual(twoTwos.hands[0].map(function (c) { return c.id; }),
+    ['2|espadas', '7|copas', 'A|ouros'], 'only the 2 of trumps is replaced');
+  assert.strictEqual(twoTwos.deck[0].id, '2|copas');
+});
+
+test('60-60 deal: nobody scores, no match end, quedas untouched', function () {
+  const st = base({
+    target: 3, quedas: [2, 2], dealNo: 4, trump: 'copas', turn: 1, leader: 0,
+    deck: [], vira: null, hands: [[], [C('4|paus')]],
+    trick: [{ by: 0, card: C('5|paus') }], points: [60, 60], captured: [38, 38], tricksInDeal: 19
+  });
+  const r = E.playCard(st, 1, 0);
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.trickComplete, true);
+  assert.strictEqual(r.winner, 0, '5|paus beats 4|paus, worth zero points');
+  assert.strictEqual(r.pts, 0);
+  assert.strictEqual(r.dealEnd, true);
+  assert.ok(!r.matchEnd);
+  assert.deepStrictEqual(st.points, [60, 60]);
+  assert.deepStrictEqual(st.dealResult.gain, [0, 0]);
+  assert.deepStrictEqual(st.quedas, [2, 2], 'no queda awarded on the tie');
+  assert.strictEqual(st.phase, 'dealEnd');
+  assert.strictEqual(st.winner, null);
+  assert.deepStrictEqual(st.history[st.history.length - 1].gain, [0, 0]);
+  const nd = E.nextDeal(st);
+  assert.strictEqual(nd.ok, true);
+  assert.strictEqual(st.dealNo, 5);
+  assert.strictEqual(st.turn, 0, 'odd deals are opened by the human');
+  assert.deepStrictEqual(st.quedas, [2, 2]);
+  assert.deepStrictEqual(st.points, [0, 0]);
+});
+
+test('match end can overshoot the target (4 and 5 quedas) and stops the match', function () {
+  // 2 quedas + 2 (91-119) = 4
+  let st = base({
+    target: 3, quedas: [2, 0], dealNo: 4, trump: 'copas', turn: 1, leader: 0, deck: [], vira: null,
+    hands: [[], [C('4|paus')]], trick: [{ by: 0, card: C('5|paus') }], points: [91, 29]
+  });
+  let r = E.playCard(st, 1, 0);
+  assert.strictEqual(r.dealEnd, true);
+  assert.strictEqual(r.matchEnd, true);
+  assert.deepStrictEqual(st.quedas, [4, 0], 'quedas pass the target instead of being clamped');
+  assert.strictEqual(st.winner, 0);
+  assert.strictEqual(st.phase, 'matchEnd');
+  assert.strictEqual(E.nextDeal(st).ok, false, 'match is over even with an overshoot');
+
+  // 2 quedas + 3 (capote 120) = 5
+  st = base({
+    target: 3, quedas: [2, 0], dealNo: 4, trump: 'copas', turn: 1, leader: 0, deck: [], vira: null,
+    hands: [[], [C('4|paus')]], trick: [{ by: 0, card: C('A|paus') }], points: [109, 0]
+  });
+  r = E.playCard(st, 1, 0);
+  assert.strictEqual(r.pts, 11);
+  assert.deepStrictEqual(st.points, [120, 0]);
+  assert.deepStrictEqual(st.dealResult.gain, [3, 0]);
+  assert.deepStrictEqual(st.quedas, [5, 0]);
+  assert.strictEqual(r.matchEnd, true);
+  assert.strictEqual(st.phase, 'matchEnd');
+  assert.strictEqual(st.winner, 0);
+
+  // and the loser of the last deal collecting points still loses the match
+  st = base({
+    target: 3, quedas: [0, 2], dealNo: 4, trump: 'copas', turn: 1, leader: 0, deck: [], vira: null,
+    hands: [[], [C('7|espadas')]], trick: [{ by: 0, card: C('2|espadas') }], points: [59, 51]
+  });
+  r = E.playCard(st, 1, 0); // AI follows with 7|espadas -> wins 10 pts -> 59x61
+  assert.strictEqual(r.winner, 1);
+  assert.deepStrictEqual(st.points, [59, 61]);
+  assert.deepStrictEqual(st.dealResult.gain, [0, 1]);
+  assert.deepStrictEqual(st.quedas, [0, 3]);
+  assert.strictEqual(r.matchEnd, true);
+  assert.strictEqual(st.winner, 1);
+});
+
+test('illegal plays never mutate state (suit, turn, bad indexes, bad state)', function () {
+  const st = base({
+    trump: 'copas', turn: 1, leader: 0,
+    hands: [[C('A|ouros')], [C('2|copas'), C('7|espadas')]],
+    trick: [{ by: 0, card: C('A|espadas') }]
+  });
+  const snap = JSON.stringify(st);
+  assert.deepStrictEqual(E.legalMoves(st, 1), [1], 'must follow espadas');
+  assert.strictEqual(E.playCard(st, 1, 0).ok, false, 'off-suit card is illegal');
+  assert.strictEqual(E.playCard(st, 0, 0).ok, false, 'not this player turn');
+  assert.strictEqual(E.playCard(st, 1, 2).ok, false, 'index out of range');
+  assert.strictEqual(E.playCard(st, 1, -1).ok, false);
+  assert.strictEqual(E.playCard(st, 1, 0.5).ok, false);
+  assert.strictEqual(E.playCard(st, 1, '1').ok, false, 'string index is not a number');
+  assert.strictEqual(E.playCard(st, 1, null).ok, false);
+  assert.strictEqual(E.playCard(st, 1, undefined).ok, false);
+  assert.strictEqual(JSON.stringify(st), snap, 'every rejected play left the state byte-identical');
+  assert.strictEqual(E.playCard(null, 0, 0).ok, false);
+  // invalid phase
+  st.phase = 'dealEnd';
+  const snap2 = JSON.stringify(st);
+  assert.strictEqual(E.playCard(st, 1, 1).ok, false);
+  assert.strictEqual(JSON.stringify(st), snap2);
+});
+
+test('AI: every level is legal in forced states, is a pure query, and handles bad input', function () {
+  const forced = [
+    // must follow suit, only one card of the led suit
+    base({ trump: 'paus', turn: 1, leader: 0, hands: [[C('A|espadas')], [C('3|copas'), C('A|paus')]], trick: [{ by: 0, card: C('7|copas') }] }),
+    // leading with nothing but trumps
+    base({ trump: 'copas', turn: 1, leader: 1, hands: [[C('A|ouros')], [C('2|copas'), C('4|copas')]] }),
+    // void in the led suit, holding the 2 of trumps and a swap-friendly monte
+    base({ trump: 'copas', turn: 1, leader: 0, deck: [C('5|copas'), C('3|ouros')], vira: C('5|copas'), hands: [[C('A|espadas')], [C('2|copas'), C('4|paus'), C('6|paus')]], trick: [{ by: 0, card: C('7|espadas') }] }),
+    // trumps were led, must follow trumps
+    base({ trump: 'copas', turn: 1, leader: 0, deck: [C('5|ouros'), C('4|ouros')], vira: C('5|ouros'), hands: [[C('A|copas')], [C('2|copas'), C('3|copas'), C('A|paus')]], trick: [{ by: 0, card: C('7|copas') }] }),
+    // one single card left, leading
+    base({ trump: 'ouros', turn: 1, leader: 1, hands: [[C('2|paus')], [C('6|espadas')]] })
+  ];
+  for (let i = 0; i < forced.length; i++) {
+    const st = forced[i];
+    const legal = E.legalMoves(st, 1);
+    const snap = JSON.stringify(st);
+    for (const level of ['facil', 'medio', 'dificil']) {
+      const a = E.aiChoose(st, level, 1);
+      const b = E.aiChoose(st, level, 1);
+      assert.ok(typeof a === 'number' && legal.indexOf(a) >= 0, 'state ' + i + ' level ' + level + ': illegal pick ' + a + ' (legal ' + legal + ')');
+      assert.strictEqual(a, b, 'state ' + i + ' level ' + level + ': aiChoose is not pure');
+      assert.strictEqual(E.aiSwap(st, level, 1), E.aiSwap(st, level, 1), 'aiSwap is not pure');
+      assert.strictEqual(JSON.stringify(st), snap, 'state ' + i + ' level ' + level + ': AI query mutated the state (rng?)');
+    }
+    // wrong turn / wrong phase / missing state
+    assert.strictEqual(E.aiChoose(st, 'medio', 0), -1, 'out of turn returns -1');
+    assert.strictEqual(E.aiChoose(Object.assign(E.cloneState(st), { phase: 'dealEnd' }), 'medio', 1), -1);
+    assert.strictEqual(E.aiChoose(st, 'facil', 1) >= 0, true);
+  }
+  assert.strictEqual(E.aiChoose(null, 'medio', 1), -1, 'missing state does not throw');
+  assert.strictEqual(E.aiSwap(null, 'medio', 1), false);
+  assert.strictEqual(E.aiSwap({ phase: 'play' }, 'medio', 1), false);
+});
+
+test('full deals driven by each AI level: legal every turn, 20 tricks, 120 points, exact scoring', function () {
+  for (let seed = 31; seed <= 33; seed++) {
+    for (const level of ['facil', 'medio', 'dificil']) {
+      const st = E.createMatch({ seed: seed * 101, difficulty: level, target: 3 });
+      let guard = 0, plays = [0, 0];
+      while (st.phase === 'play' && guard++ < 80) {
+        const p = st.turn;
+        if (E.canSwap(st, p) && E.aiSwap(st, level, p)) assert.strictEqual(E.swapVira(st, p).ok, true);
+        const legal = E.legalMoves(st, p);
+        const idx = E.aiChoose(st, level, p);
+        assert.ok(legal.indexOf(idx) >= 0, 'level ' + level + ' seed ' + seed + ' illegal pick');
+        const r = E.playCard(st, p, idx);
+        assert.strictEqual(r.ok, true);
+        plays[p]++;
+        if (r.trickComplete) assert.strictEqual(st.hands[0].length, st.hands[1].length, 'equal hand sizes after the draws');
+      }
+      assert.strictEqual(st.tricksInDeal, 20);
+      assert.deepStrictEqual(plays, [20, 20]);
+      assert.strictEqual(st.points[0] + st.points[1], 120);
+      assert.strictEqual(st.phase, 'dealEnd');
+      assert.deepStrictEqual(st.dealResult.gain, E.scoreDeal(st.points));
+      assert.deepStrictEqual(st.quedas, E.scoreDeal(st.points));
+      checkConservation(st, 'ai deal ' + level + ' ' + seed);
+    }
+  }
+});
+
+test('deal shuffles depend on the seed only, not on how the previous deal was played', function () {
+  function playDeal(st, pick) {
+    let guard = 0;
+    while (st.phase === 'play' && guard++ < 80) {
+      const p = st.turn;
+      if (E.canSwap(st, p) && E.aiSwap(st, 'facil', p)) E.swapVira(st, p);
+      const legal = E.legalMoves(st, p);
+      const idx = pick(legal, p, st);
+      assert.strictEqual(E.playCard(st, p, idx).ok, true);
+    }
+    assert.strictEqual(st.phase, 'dealEnd');
+  }
+  const first = function (legal) { return legal[0]; };
+  const last = function (legal) { return legal[legal.length - 1]; };
+  const a = E.createMatch({ seed: 24680, difficulty: 'facil' });
+  const b = E.createMatch({ seed: 24680, difficulty: 'facil' });
+  playDeal(a, first);
+  playDeal(b, last);
+  assert.strictEqual(a.points[0] + a.points[1], 120);
+  assert.strictEqual(b.points[0] + b.points[1], 120);
+  assert.strictEqual(a.tricksInDeal, 20);
+  assert.strictEqual(b.tricksInDeal, 20);
+  assert.strictEqual(E.nextDeal(a).ok, true);
+  assert.strictEqual(E.nextDeal(b).ok, true);
+  assert.deepStrictEqual(a.hands, b.hands, 'deal 2 hands are identical whatever happened in deal 1');
+  assert.deepStrictEqual(a.deck, b.deck);
+  assert.deepStrictEqual([a.vira.id, a.trump, a.turn, a.dealNo], [b.vira.id, b.trump, b.turn, b.dealNo]);
+  assert.strictEqual(a.turn, 1, 'deal 2 is opened by the AI');
+  // same seed -> identical full simulation
+  assert.deepStrictEqual(E.simulateDeal(2468, 'facil', 'facil'), E.simulateDeal(2468, 'facil', 'facil'));
+  assert.deepStrictEqual(E.simulateMatch(555, 'medio', 'dificil', 3), E.simulateMatch(555, 'medio', 'dificil', 3));
+});
+
+test('handOrder: trumps last, suit blocks in deck order, strength descending inside a suit', function () {
+  const st = base({
+    trump: 'ouros',
+    hands: [[C('2|copas'), C('7|ouros'), C('3|copas'), C('A|espadas'), C('4|ouros'), C('R|espadas')], []]
+  });
+  assert.deepStrictEqual(E.handOrder(st, 0), [2, 0, 3, 5, 1, 4]);
+  assert.deepStrictEqual(E.handOrder(st), [2, 0, 3, 5, 1, 4], 'defaults to player 0');
+  const inv = E.handOrder(st, 0).slice().sort(function (x, y) { return x - y; });
+  assert.deepStrictEqual(inv, [0, 1, 2, 3, 4, 5], 'is a permutation of the hand indexes');
+});
+
+test('simulateMatch: history sums to the final quedas, 120 points per deal, leader alternates', function () {
+  const cases = [[7001, 'medio', 'medio', 3], [7002, 'dificil', 'facil', 3], [7003, 'facil', 'facil', 3], [7004, 'medio', 'medio', 5]];
+  for (const c of cases) {
+    const m = E.simulateMatch(c[0], c[1], c[2], c[3]);
+    assert.ok(m.winner === 0 || m.winner === 1);
+    assert.strictEqual(m.deals, m.history.length, 'one history entry per deal');
+    assert.ok(m.deals >= 1 && m.deals <= 30);
+    assert.ok(m.quedas[m.winner] >= c[3], 'winner reached the target (' + m.quedas + ')');
+    assert.ok(m.quedas[1 - m.winner] < c[3], 'loser stayed below the target');
+    const sum = [0, 0];
+    m.history.forEach(function (h, i) {
+      assert.strictEqual(h.dealNo, i + 1, 'deals are sequential');
+      assert.strictEqual(h.points[0] + h.points[1], 120, 'every deal adds to 120 points');
+      assert.deepStrictEqual(h.gain, E.scoreDeal(h.points), 'gain follows the scoring table');
+      sum[0] += h.gain[0]; sum[1] += h.gain[1];
+    });
+    assert.deepStrictEqual(sum, m.quedas, 'final quedas are exactly the sum of the deals gains');
+    const last = m.history[m.history.length - 1];
+    assert.ok(last.gain[m.winner] > 0, 'the match ends on a deal won by the champion');
   }
 });
 
