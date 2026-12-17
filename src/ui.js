@@ -563,9 +563,11 @@
       if (ui.pending.phase === 'winner') {
         const who = ui.pending.winner === 0 ? 'Você' : 'Oponente';
         const pts = ui.pending.pts;
-        txt = who + ' levou a vaza' + (pts ? ' · +' + pts + (pts === 1 ? ' ponto' : ' pontos') : '');
+        const rl = ui.pending.rele;
+        txt = who + ' levou a vaza' + (pts ? ' · +' + pts + (pts === 1 ? ' ponto' : ' pontos') : '') + (rl ? ' · Réle +' + rl.quedas : '');
         accent = ui.pending.winner === 0;
-        live = who + ' levou a vaza, ' + (pts ? pts + (pts === 1 ? ' ponto' : ' pontos') : 'sem pontos') + '.';
+        live = who + ' levou a vaza, ' + (pts ? pts + (pts === 1 ? ' ponto' : ' pontos') : 'sem pontos') + '.' +
+          (rl ? ' Réle' + (rl.type === 'trunfo' ? ' de trunfo' : '') + ': +' + rl.quedas + (rl.quedas === 1 ? ' queda.' : ' quedas.') : '');
       } else {
         txt = 'Vaza em disputa…';
       }
@@ -617,6 +619,33 @@
     }
     layer.appendChild(el);
     setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1500);
+  }
+
+  /* Réle bonus float, anchored under the scorer's side of the scoreboard */
+  function spawnRele(rele) {
+    const layer = $('#float-layer');
+    if (!layer) return;
+    const el = document.createElement('span');
+    el.className = 'float-rele' + (rele.type === 'trunfo' ? ' trump' : '');
+    el.innerHTML = '<b>Réle' + (rele.type === 'trunfo' ? ' de trunfo' : '') + '</b><span>+' + rele.quedas + (rele.quedas === 1 ? ' queda' : ' quedas') + '</span>';
+    const side = $(rele.by === 0 ? '.score-you' : '.score-ai');
+    const lr = layer.getBoundingClientRect();
+    if (side && lr.width) {
+      const r = side.getBoundingClientRect();
+      el.style.left = (r.left + r.width / 2 - lr.left) + 'px';
+      el.style.top = Math.max(8, r.bottom - lr.top + 14) + 'px';
+    }
+    layer.appendChild(el);
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 2100);
+  }
+
+  function flashQuedas(winner) {
+    const side = $(winner === 0 ? '.score-you' : '.score-ai');
+    if (!side) return;
+    side.classList.remove('rele-pop');
+    void side.offsetWidth;
+    side.classList.add('rele-pop');
+    setTimeout(function () { side.classList.remove('rele-pop'); }, 1400);
   }
 
   function markCollect(winner) {
@@ -768,7 +797,14 @@
     else title = g[1] >= 3 ? 'Capote do <em>oponente</em>' : 'O oponente levou a <em>mão</em>';
     const gainTxt = g[0] ? 'Você ganhou <b>' + g[0] + (g[0] === 1 ? ' queda' : ' quedas') + '</b>'
       : g[1] ? 'O oponente ganhou <b>' + g[1] + (g[1] === 1 ? ' queda' : ' quedas') + '</b>'
-        : 'Ninguém marca queda nesta mão — 60 a 60.';
+        : (a === b ? 'Ninguém marca queda nesta mão — 60 a 60.' : 'Nenhum dos dois chegou a 61 pontos — nenhuma queda pelos pontos.');
+    const dealReles = (st.reles || []).filter(function (r) { return r.dealNo === dr.dealNo; });
+    let rl0 = 0, rl1 = 0;
+    dealReles.forEach(function (r) { if (r.by === 0) rl0 += r.quedas; else rl1 += r.quedas; });
+    const releTxt = (rl0 || rl1)
+      ? '<div class="quedas-gain rele-line">Réle nesta mão: ' + (rl0 ? 'Você <b>+' + rl0 + '</b>' : '') +
+        (rl0 && rl1 ? ' · ' : '') + (rl1 ? 'Oponente <b>+' + rl1 + '</b>' : '') + '</div>'
+      : '';
     return (
       '<div class="modal-kicker">Mão ' + dr.dealNo + ' · encerrada</div>' +
       '<h2 class="modal-title" id="modal-title">' + title + '</h2>' +
@@ -777,7 +813,7 @@
       '  <span class="x">×</span>' +
       '  <div class="side' + (win === 1 ? ' win' : '') + '"><span class="who">Oponente</span><span class="num">' + b + '</span></div>' +
       '</div>' +
-      '<div class="quedas-gain">' + gainTxt + '</div>' +
+      '<div class="quedas-gain">' + gainTxt + '</div>' + releTxt +
       '<div class="quedas-panel"><span class="q-label">Quedas na partida</span>' +
       quedasBoard(st.quedas[0], st.quedas[1], st.target) +
       '</div>' +
@@ -809,6 +845,15 @@
     const won = st.winner === 0;
     const s = loadStats();
     const last = st.history[st.history.length - 1];
+    const midDeal = !st.dealResult && st.phase === 'matchEnd';
+    let lastLine = '';
+    if (midDeal) {
+      const dr = (st.reles || []).filter(function (r) { return r.dealNo === st.dealNo; }).pop();
+      const lbl = dr && dr.type === 'trunfo' ? 'Réle de trunfo (+2 quedas)' : 'Réle (+1 queda)';
+      lastLine = '<div class="quedas-gain rele-line">Partida decidida por <b>' + lbl + '</b> na mão ' + st.dealNo + '</div>';
+    } else if (last) {
+      lastLine = '<div class="quedas-gain">Última mão: <b>Você ' + last.points[0] + ' × ' + last.points[1] + ' Oponente</b></div>';
+    }
     const streakLine = s.streak > 0
       ? '<div class="quedas-gain">Sequência atual: <b>' + s.streak + '</b> · melhor sequência: <b>' + s.best + '</b></div>'
       : (s.best > 0 ? '<div class="quedas-gain">Melhor sequência: <b>' + s.best + '</b></div>' : '');
@@ -822,7 +867,7 @@
       '<div class="quedas-panel"><span class="q-label">Quedas finais</span>' +
       quedasBoard(st.quedas[0], st.quedas[1], Math.max(st.target, st.quedas[0], st.quedas[1])) +
       '</div>' +
-      (last ? '<div class="quedas-gain">Última mão: <b>Você ' + last.points[0] + ' × ' + last.points[1] + ' Oponente</b></div>' : '') +
+      lastLine +
       streakLine +
       '<div class="modal-actions">' +
       '  <button class="btn btn-primary" type="button" data-action="play-again" data-autofocus>Jogar novamente</button>' +
@@ -879,7 +924,7 @@
       '<div class="rules-head">' +
       '  <div class="modal-kicker">Como jogar</div>' +
       '  <h2 class="modal-title" id="modal-title">A arte da <em>vaza</em></h2>' +
-      '  <p class="rules-lead">Bisca é um jogo de vazas para dois jogadores, com baralho de 40 cartas. A cada mão, some mais pontos que o oponente; na partida, conquiste 3 quedas primeiro.</p>' +
+      '  <p class="rules-lead">Bisca: dois jogadores, baralho de 40 cartas. Some mais pontos que o oponente a cada mão e chegue primeiro a 3 quedas.</p>' +
       '</div>' +
       '<div class="rules-grid">' +
       '<div class="rules-col">' +
@@ -908,7 +953,7 @@
       '<div class="rules-col">' +
       '<div class="rules-sec">' +
       '  <h3>A troca do 2 pela vira</h3>' +
-      '  <p>Quem tem o <b>2 do naipe de trunfo</b> pode trocá-lo pela vira na sua vez, desde que ainda haja cartas para comprar no monte. O 2 vira a nova vira e o naipe de trunfo não muda. Depois da troca, jogue normalmente. O botão <b>“Trocar o 2 pela vira”</b> aparece acima da sua mão quando a troca é possível.</p>' +
+      '  <p>Quem tem o <b>2 do naipe de trunfo</b> pode trocá-lo pela vira na sua vez, enquanto houver cartas no monte. O 2 vira a nova vira e o trunfo não muda; depois, jogue normalmente. O botão <b>“Trocar o 2 pela vira”</b> aparece acima da mão quando disponível.</p>' +
       '</div>' +
       '<div class="rules-sec">' +
       '  <h3>Pontuação e quedas</h3>' +
@@ -919,6 +964,14 @@
       '    <p><b>60 a 60</b> — ninguém pontua</p>' +
       '  </div>' +
       '  <p style="margin-top:8px">A partida termina quando alguém soma <b>3 quedas</b>. Você abre a primeira vaza da primeira mão; nas mãos seguintes, a saída alterna.</p>' +
+      '</div>' +
+      '<div class="rules-sec rules-rele">' +
+      '  <h3>Réle — bônus de quedas</h3>' +
+      '  <p>Vencer a vaza com um <b>Ás</b> é um <b>Réle</b>: o bônus vai direto para as quedas de quem jogou o Ás, sem mexer nos pontos das cartas. Ao alcançar <b>3 quedas</b>, a partida termina na hora.</p>' +
+      '  <div class="rele-rows">' +
+      '    <span><b>Réle normal</b> · Ás do naipe puxado <i>+1 queda</i></span>' +
+      '    <span><b>Réle de trunfo</b> · Ás do naipe de trunfo <i>+2 quedas</i></span>' +
+      '  </div>' +
       '</div>' +
       '<div class="rules-sec">' +
       '  <h3>Controles</h3>' +
@@ -938,7 +991,7 @@
   /* ---------- play flow ---------- */
   function applyResult(res) {
     if (res && res.ok && res.trickComplete) {
-      ui.pending = { cards: res.cards, winner: res.winner, pts: res.pts, phase: 'reveal' };
+      ui.pending = { cards: res.cards, winner: res.winner, pts: res.pts, phase: 'reveal', rele: res.rele || null };
     }
   }
 
@@ -990,12 +1043,18 @@
     const quiet = res.pts < 6;
     A.play(quiet ? 'trick' : (res.winner === 0 ? 'win' : 'lose'));
     spawnGain(res.winner, res.pts);
+    if (res.rele) {
+      A.play('rele');
+      spawnRele(res.rele);
+      flashQuedas(res.rele.by);
+      toast((res.rele.type === 'trunfo' ? 'Réle de trunfo! +2 quedas' : 'Réle! +1 queda') + (res.rele.by === 0 ? ' para você' : ' para o oponente'));
+    }
     await sleep(460 * SPEED);
     if (ui.pending && SPEED >= 0.5) markCollect(ui.pending.winner);
     await sleep(520 * SPEED);
     ui.pending = null;
     render();
-    if (res.dealEnd) {
+    if (res.dealEnd || res.matchEnd) {
       await sleep(110 * SPEED);
       if (res.matchEnd) {
         if (!ui.recorded) { ui.recorded = true; recordMatch(st.winner); }

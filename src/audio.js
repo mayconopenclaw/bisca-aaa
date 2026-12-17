@@ -87,6 +87,13 @@
       tone({ freq: 293.66, dur: 0.2, type: 'sine', gain: 0.055 });
       tone({ freq: 220, dur: 0.3, type: 'sine', gain: 0.05, delay: 0.1 });
     },
+    rele: function () {
+      [783.99, 987.77, 1174.66, 1567.98].forEach(function (f, i) {
+        tone({ freq: f, dur: 0.24, type: 'triangle', gain: 0.055, delay: i * 0.06 });
+      });
+      tone({ freq: 392, dur: 0.42, type: 'sine', gain: 0.045, delay: 0.02 });
+      noise({ dur: 0.42, gain: 0.032, freq: 6200, type: 'highpass', delay: 0.06 });
+    },
     swap: function () {
       noise({ dur: 0.09, gain: 0.08, freq: 1800, to: 4200 });
       tone({ freq: 440, to: 880, dur: 0.12, type: 'triangle', gain: 0.05 });

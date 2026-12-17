@@ -2,7 +2,9 @@
 (function (root) {
   'use strict';
 
-  const VERSION = '1.1.0';
+  const VERSION = '1.2.0';
+  /* Réle: an Ace that wins the trick awards quedas directly (house rule). */
+  const RELE = { normal: 1, trunfo: 2 };
 
   const SUITS = [
     { id: 'copas', name: 'Copas', short: 'Copas' },
@@ -68,6 +70,7 @@
       dealNo: 0,
       quedas: [0, 0],
       history: [],
+      reles: [],
       winner: null,
       phase: 'idle'
     };
@@ -180,6 +183,18 @@
     const cards = st.trick.slice();
     const ledSuit = cards[0].card.s;
     const win = trickWinner(ledSuit, st.trump, cards);
+    const winCard = cards[win === cards[0].by ? 0 : 1].card;
+    /* Réle: when the winning card is an Ace, its player earns quedas directly on the
+       match scoreboard — +1 for a normal (non-trump) Ace, +2 for the Ace of trumps. */
+    let rele = null;
+    if (winCard.r === 'A') {
+      const type = winCard.s === st.trump ? 'trunfo' : 'normal';
+      const bonus = RELE[type];
+      if (!st.reles) st.reles = [];
+      st.quedas[win] += bonus;
+      rele = { by: win, type: type, quedas: bonus, card: winCard.id, trick: st.tricksInDeal + 1 };
+      st.reles.push({ dealNo: st.dealNo, trick: st.tricksInDeal + 1, by: win, type: type, quedas: bonus, card: winCard.id });
+    }
     const pts = pointsOf(cards[0].card) + pointsOf(cards[1].card);
     st.points[win] += pts;
     st.captured[win] += 2;
@@ -196,6 +211,16 @@
     st.vira = st.deck.length ? st.deck[0] : null;
 
     let dealEnd = false, matchEnd = false;
+    /* A Réle that reaches the target ends the match immediately, even mid-deal. */
+    if (rele && (st.quedas[0] >= st.target || st.quedas[1] >= st.target)) {
+      st.phase = 'matchEnd';
+      st.winner = st.quedas[0] >= st.target ? 0 : 1;
+      st.dealResult = null;
+      return {
+        ok: true, trickComplete: true, winner: win, pts: pts, cards: cards, rele: rele,
+        dealEnd: false, matchEnd: true, phase: st.phase
+      };
+    }
     if (!st.hands[0].length && !st.hands[1].length) {
       st.phase = 'dealEnd';
       dealEnd = true;
@@ -212,7 +237,7 @@
     }
 
     return {
-      ok: true, trickComplete: true, winner: win, pts: pts, cards: cards,
+      ok: true, trickComplete: true, winner: win, pts: pts, cards: cards, rele: rele,
       dealEnd: dealEnd, matchEnd: matchEnd, phase: st.phase
     };
   }
@@ -238,7 +263,9 @@
   }
 
   function winCost(c, trump) {
-    return strengthOf(c) + (c.s === trump ? 14 : 0) + pointsOf(c) * 1.2;
+    // An Ace that wins grants a Réle, so it is cheaper to spend on a trick.
+    return strengthOf(c) + (c.s === trump ? 14 : 0) + pointsOf(c) * 1.2 -
+      (c.r === 'A' ? (c.s === trump ? 28 : 16) : 0);
   }
 
   function dumpCost(c, trump) {
@@ -290,6 +317,7 @@
           else if (pts >= 2) sc = -4 - pts;    // don't feed points
           else sc = 8 - str * 0.6;             // dump a blank
         }
+        if (c.r === 'A') sc += (c.s === trump ? 9 : 3); // leading an Ace can win a Réle
         if (sc > bestScore) { bestScore = sc; best = i; }
       }
       return best;
@@ -309,7 +337,8 @@
       const lastTrick = st.deck.length === 0 && hand.length === 1;
       const cheapBlank = wc.s !== trump && strengthOf(wc) <= 5;
       const cheapNonTrump = wc.s !== trump && strIsAtMost(wc, 7);
-      if (lastTrick || oppPts >= 3 || cheapBlank || (oppPts >= 2 && cheapNonTrump)) pick = w;
+      const aceRele = wc.r === 'A';
+      if (lastTrick || oppPts >= 3 || cheapBlank || aceRele || (oppPts >= 2 && cheapNonTrump)) pick = w;
     }
     if (pick < 0) {
       if (losers.length) {
@@ -374,6 +403,7 @@
       trick: st.trick.map(function (t) { return { by: t.by, card: cp(t.card) }; }),
       points: [st.points[0], st.points[1]], captured: [st.captured[0], st.captured[1]],
       seen: st.seen.slice(), tricksInDeal: st.tricksInDeal,
+      reles: st.reles ? st.reles.slice() : [],
       lastTrick: st.lastTrick, dealResult: st.dealResult
     };
   }
@@ -412,18 +442,24 @@
       const r = playCard(sim, me, idx);
       if (!r.ok) break;
     }
+    return leafValue(sim, p);
+  }
+
+  /* Match-aware leaf value: points scored in the deal plus the current quedas gap.
+     A finished match dominates; a Réle bonus (a queda) is worth ~30 points of margin. */
+  function leafValue(sim, p) {
     const my = sim.points[p], op = sim.points[1 - p];
-    return (my - op) + (my > op ? 6 : 0);
+    const q = (sim.quedas[p] || 0) - (sim.quedas[1 - p] || 0);
+    const base = (my - op) + (my > op ? 6 : 0) + q * 40;
+    if (sim.phase === 'matchEnd') return (sim.winner === p ? 800 : -800) + (my - op) * 0.5;
+    return base;
   }
 
   /* Perfect-information minimax for the endgame: once the monte is empty every remaining
      card is either in our hand, in `seen` or in the opponent's hand (unseen), so no
      determinization is needed. Small tree (<=3 cards each), deterministic tie-break. */
   function endgameValue(sim, p, alpha, beta) {
-    if (sim.phase !== 'play') {
-      const my = sim.points[p], op = sim.points[1 - p];
-      return (my - op) + (my > op ? 6 : 0);
-    }
+    if (sim.phase !== 'play') return leafValue(sim, p);
     const me = sim.turn;
     const legal = legalMoves(sim, me);
     const maxing = me === p;
@@ -448,7 +484,7 @@
     const legal = legalMoves(st, p);
     if (legal.length === 1) return legal[0];
     if (st.deck.length === 0) return chooseEndgame(st, p, legal);
-    const N = samples || 24;
+    const N = samples || 32;
     const base = (st.seed ^ Math.imul(st.dealNo, 0x9e3779b1) ^ Math.imul(st.tricksInDeal + 1, 0x85ebca6b) ^ Math.imul(st.points[0] * 31 + st.points[1] * 131 + 1, 0x27d4eb2d)) >>> 0;
     /* Common random numbers: the same N determinized worlds are used to evaluate every
        legal move, so the comparison is paired (lower variance) and the world is built once. */
@@ -522,12 +558,12 @@
       }
       if (st.phase === 'dealEnd') nextDeal(st);
     }
-    return { winner: st.winner, quedas: [st.quedas[0], st.quedas[1]], deals: st.dealNo, history: st.history };
+    return { winner: st.winner, quedas: [st.quedas[0], st.quedas[1]], deals: st.dealNo, history: st.history, reles: st.reles.slice() };
   }
 
   /* ---------- exports ---------- */
   const api = {
-    VERSION: VERSION,
+    VERSION: VERSION, RELE: RELE,
     SUITS: SUITS, RANKS: RANKS, RANK: RANK, SUIT: SUIT, ALL: ALL,
     pointsOf: pointsOf, strengthOf: strengthOf, cardName: cardName,
     createMatch: createMatch, startDeal: startDeal, nextDeal: nextDeal,

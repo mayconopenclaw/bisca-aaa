@@ -35,9 +35,19 @@ Run UI tests: `export NODE_PATH=$(npm root -g); node tests/play.js dist/bisca-<t
   the 2 becomes the new vira, the trump suit does not change. Still plays a card afterwards.
 - Deal scoring → **quedas**: 61–90 pts = 1; 91–119 = 2; 120 = 3; 60–60 = nobody scores.
   Match: first to **3 quedas** wins. Leader alternates by deal (deal 1 = human, deal 2 = AI…).
+- **Réle** (v7 house rule): when the winning card of a trick is an **Ace**, its player earns quedas
+  directly on the match scoreboard, independent of the card points: **+1** for a normal Ace (Ace of
+  the led suit) and **+2** for the Ace of trumps (`E.RELE`). The bonus belongs to whoever played the
+  winning Ace (in a doubles edition it would go to that player's team; here each player is a team).
+  `playCard` returns `rele: { by, type: 'normal'|'trunfo', quedas, card, trick } | null` and appends
+  `{ dealNo, trick, by, type, quedas, card }` to `st.reles`. Points on the cards keep being counted.
+  If the Réle makes `quedas[p] >= target`, the match ends **immediately** — even mid-deal — with
+  `phase: 'matchEnd'`, `winner` set, `dealResult: null` and no history entry for the unfinished deal.
+  Otherwise the deal continues and its points-based gain is added on top of the Réle quedas at deal end.
+  An Ace that does not win the trick (off-suit discard or trumped) is **not** a Réle.
 - Difficulty: `facil` | `medio` | `dificil` (AI strength: `facil` random + naive greedy;
   `medio` heuristic + exact alpha-beta endgame once the monte is empty; `dificil` Monte Carlo
-  over N=24 determinized worlds shared by all legal moves (common random numbers) + exact
+  over N=32 determinized worlds shared by all legal moves (common random numbers) + exact
   endgame). Determinization may only use public information (own hand, `seen`, vira, sizes).
   `aiChoose`/`aiSwap` are pure queries: they never mutate the state and never consume the shuffle
   RNG (deal order depends only on the seed and the deal number); `aiChoose` returns `-1` when it is
@@ -91,7 +101,8 @@ Run UI tests: `export NODE_PATH=$(npm root -g); node tests/play.js dist/bisca-<t
 - `start({seed, difficulty, target})`, `state()` (deep clone), `loadState(obj)` / `patch(obj)`, `speed(0|1)`
 - `play(idx)` → Promise (full UI flow including AI reply + trick animation/modal), `swap()` (human swap),
   `aiStep()` maybe; `engine` (the `BiscaEngine` API), `dom()` (layout probe: overflow, ids, `cardStyle`)
-- `setStyle(style)` → applies a card style (`classico|lusitano|clube`, unknown falls back to `classico`) and
+- `state()` includes `quedas`, `reles` (all Réle bonuses with `dealNo/trick/by/type/quedas/card`), `history`.
+`setStyle(style)` → applies a card style (`classico|lusitano|clube`, unknown falls back to `classico`) and
   re-renders the live table; returns the effective style
 - `window.BiscaEngine` is the engine (also `module.exports` in Node).
 

@@ -18,7 +18,12 @@ desenhadas em CSS/SVG, os efeitos sonoros são sintetizados em WebAudio e a tril
 - Após a vaza, o vencedor compra primeiro, o outro depois (vira por último).
 - **Troca do 2 pela vira**: quem tem o 2 do trunfo troca pela vira na sua vez enquanto o monte
   tiver mais de uma carta; o 2 vira a nova vira e o trunfo não muda.
-- Quedas: 61–90 = 1 · 91–119 = 2 · 120 = 3 · 60–60 = ninguém. Partida até **3 quedas**.
+- Quedas por pontos: 61–90 = 1 · 91–119 = 2 · 120 = 3 · 60–60 = ninguém. Partida até **3 quedas**.
+- **Réle (v7)**: se a carta que vence a vaza for um **Ás**, seu dono ganha quedas direto no placar,
+  independentemente dos pontos das cartas: **+1** para Ás normal (do naipe puxado) e **+2** para o
+  **Ás de trunfo**. O bônus é de quem jogou o Ás; ao alcançar **3 quedas** a partida termina na hora
+  (mesmo no meio da mão). A mão continua pontuando normalmente ao terminar; os dois mecanismos somam
+  no mesmo placar. Ás que perde a vaza (descartado ou cortado) não é Réle.
 - Dificuldades: **Fácil**, **Médio**, **Difícil** (IA por heurística e Monte Carlo determinizado).
 
 ## Estilos de cartas
@@ -59,6 +64,8 @@ tests/play.js          fluxo completo, mobile, teclado, erros de console (Playwr
 tests/a11y.js          acessibilidade: alvos, contraste, foco, viewports (Playwright)
 tests/card-styles.js   seletor e render dos 3 estilos de carta (Playwright)
 tests/music.js         trilha embutida: autoplay no gesto, loop, mudo/retomada, persistência
+tests/rele.js          regra do Réle: +1/+2 quedas, IA, fim imediato, modais, regras (Playwright)
+tests/shots-rele.js    capturas do Réle (float, modais, regras) em reviews/rele-shots/
 tests/shots-styles.js  galeria dos 3 estilos (menu/jogo/mobile)
 tests/shots.js         galeria de screenshots (reviews/<tag>/)
 ```

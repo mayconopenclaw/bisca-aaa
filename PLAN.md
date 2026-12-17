@@ -85,3 +85,14 @@ completa em desktop e mobile, mouse + toque + teclado.
 - [x] UI/áudio: inicia no primeiro gesto (autoplay policy), fade-in, loop; botão de som existente silencia/retoma SFX + música; preferência `muted` persistida
 - [x] Testes: `tests/music.js` (22 checks) + regressão completa: engine 32, play 170, a11y 237, card-styles 62; build v6 (1.282.161 bytes)
 - [x] Entrega: `bisca-v6.html` / `bisca-final.html` + cópia em `~/pesquisas/bisca-aaa/`
+
+## Regra do Réle (v7)
+- [x] Pedido do usuário: Réle concede quedas direto no placar — normal (Ás do naipe puxado) +1, trunfo (Ás de trunfo) +2
+- [x] Motor 1.2.0: `playCard` detecta Ás vencedor, credita quedas a quem jogou o Ás, registra em `st.reles`,
+      retorna `rele`; fim imediato da partida ao atingir a meta (mesmo no meio da mão, sem pontuar a mão inacabada)
+- [x] IA ciente do Réle (heurística e Monte Carlo com quedas no valor de folha; N=32); equilíbrio revalidado
+- [x] UI: float dourado + toast + pulso no placar + anúncio aria-live; modal de mão lista Réles; modal de vitória/derrota explica decisão por Réle
+- [x] Regras no jogo (nova seção "Réle — bônus de quedas"), README/CONTRACT/LEIA-ME atualizados; modal continua cabendo em 1280x720
+- [x] Correção de texto: mão sem quedas por pontos e sem 60-60 não diz mais "60 a 60"
+- [x] Testes: engine 40, play 168–170, a11y 237, card-styles 62, music 22, rele 34
+- [x] Build v7 + publicação no GitHub (mayconopenclaw/bisca-aaa)

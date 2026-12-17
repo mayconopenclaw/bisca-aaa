@@ -15,7 +15,7 @@ function base(partial) {
     seed: 1, rng: 1, difficulty: 'medio', target: 3, dealNo: 1, quedas: [0, 0], history: [],
     winner: null, phase: 'play', deck: [], hands: [[], []], vira: null, trump: 'copas',
     turn: 1, leader: 1, trick: [], points: [0, 0], captured: [0, 0], seen: [], tricksInDeal: 0,
-    lastTrick: null, dealResult: null
+    lastTrick: null, dealResult: null, reles: []
   }, partial || {});
 }
 
@@ -137,8 +137,146 @@ test('higher trump wins; lower trump loses; off-suit cannot win', function () {
   assert.strictEqual(r.winner, 0, 'leader wins when nobody trumps and suits differ');
 });
 
+test('Réle normal: an Ace of the led suit winning the trick grants +1 queda', function () {
+  const st = base({
+    trump: 'copas', turn: 1, leader: 0, target: 99,
+    hands: [[], [C('A|paus')]], trick: [{ by: 0, card: C('3|paus') }]
+  });
+  const r = E.playCard(st, 1, 0);
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.winner, 1);
+  assert.deepStrictEqual(r.rele, { by: 1, type: 'normal', quedas: 1, card: 'A|paus', trick: 1 });
+  assert.deepStrictEqual(st.quedas, [0, 1], '+1 queda direct to the ace player');
+  assert.deepStrictEqual(st.points, [0, 11], 'card points still counted normally');
+  assert.strictEqual(st.reles.length, 1);
+  assert.deepStrictEqual(st.reles[0], { dealNo: 1, trick: 1, by: 1, type: 'normal', quedas: 1, card: 'A|paus' });
+});
+
+test('Réle de trunfo: the Ace of trumps winning grants +2 quedas', function () {
+  const st = base({
+    trump: 'copas', turn: 0, leader: 1, target: 99,
+    hands: [[C('A|copas')], [C('7|espadas')]], trick: [{ by: 1, card: C('2|paus') }]
+  });
+  const r = E.playCard(st, 0, 0);
+  assert.strictEqual(r.winner, 0);
+  assert.strictEqual(r.rele.type, 'trunfo');
+  assert.strictEqual(r.rele.quedas, 2);
+  assert.strictEqual(r.rele.by, 0);
+  assert.deepStrictEqual(st.quedas, [2, 0]);
+  assert.deepStrictEqual(st.points, [11, 0]);
+});
+
+test('Réle belongs to whoever played the winning Ace (follower or leader)', function () {
+  // follower wins with the Ace of trumps
+  let st = base({
+    trump: 'paus', turn: 1, leader: 0, target: 99,
+    hands: [[], [C('A|paus')]], trick: [{ by: 0, card: C('A|espadas') }]
+  });
+  let r = E.playCard(st, 1, 0);
+  assert.strictEqual(r.winner, 1);
+  assert.strictEqual(r.rele.by, 1);
+  assert.strictEqual(r.rele.type, 'trunfo');
+  assert.strictEqual(r.rele.quedas, 2);
+  assert.deepStrictEqual(st.quedas, [0, 2]);
+  assert.deepStrictEqual(st.points, [0, 22], 'both aces counted: 11 + 11');
+  // leader wins with the Ace of the led suit
+  st = base({
+    trump: 'paus', turn: 1, leader: 0, target: 99,
+    hands: [[C('A|ouros')], [C('7|espadas')]], trick: [{ by: 0, card: C('A|ouros') }]
+  });
+  r = E.playCard(st, 1, 0);
+  assert.strictEqual(r.winner, 0);
+  assert.strictEqual(r.rele.by, 0);
+  assert.strictEqual(r.rele.type, 'normal');
+  assert.deepStrictEqual(st.quedas, [1, 0]);
+});
+
+test('no Réle when the Ace does not win the trick (off-suit discard or trumped)', function () {
+  // off-suit ace loses to the led card
+  let st = base({
+    trump: 'copas', turn: 1, leader: 0, target: 99,
+    hands: [[], [C('A|espadas')]], trick: [{ by: 0, card: C('3|copas') }]
+  });
+  let r = E.playCard(st, 1, 0);
+  assert.strictEqual(r.winner, 0);
+  assert.strictEqual(r.rele, null);
+  assert.deepStrictEqual(st.quedas, [0, 0]);
+  assert.deepStrictEqual(st.points, [11, 0]);
+  // led ace is trumped: the trump player wins, nobody gets a Réle
+  st = base({
+    trump: 'paus', turn: 1, leader: 0, target: 99,
+    hands: [[], [C('7|paus')]], trick: [{ by: 0, card: C('A|copas') }]
+  });
+  r = E.playCard(st, 1, 0);
+  assert.strictEqual(r.winner, 1);
+  assert.strictEqual(r.rele, null);
+  assert.strictEqual(st.reles.length, 0);
+  assert.deepStrictEqual(st.quedas, [0, 0]);
+});
+
+test('Réle reaching the target ends the match immediately, mid-deal, skipping the deal scoring', function () {
+  const st = base({
+    target: 3, quedas: [1, 0], dealNo: 4, trump: 'copas', turn: 0, leader: 1, deck: [C('6|ouros'), C('5|paus')], vira: C('6|ouros'),
+    hands: [[C('A|copas'), C('2|espadas')], [C('7|espadas'), C('3|paus')]],
+    trick: [{ by: 1, card: C('4|paus') }], points: [0, 0], tricksInDeal: 1
+  });
+  const r = E.playCard(st, 0, 0); // A|copas is the ace of trumps -> +2 quedas -> 3
+  assert.strictEqual(r.winner, 0);
+  assert.strictEqual(r.rele.type, 'trunfo');
+  assert.strictEqual(r.rele.quedas, 2);
+  assert.deepStrictEqual(st.quedas, [3, 0]);
+  assert.strictEqual(r.matchEnd, true);
+  assert.strictEqual(r.dealEnd, false);
+  assert.strictEqual(st.phase, 'matchEnd');
+  assert.strictEqual(st.winner, 0);
+  assert.strictEqual(st.dealResult, null, 'the unfinished deal is not scored');
+  assert.deepStrictEqual(st.points, [11, 0], 'points on the cards are still counted');
+  assert.strictEqual(st.history.length, 0, 'no history entry for an unfinished deal');
+  assert.strictEqual(E.nextDeal(st).ok, false, 'match is over');
+});
+
+test('Réle below the target stacks with the deal-end points on the same scoreboard', function () {
+  // Réle +1 for p1, and the deal ends 50 x 61 -> p1 also gains 1 queda from the points
+  const st = base({
+    trump: 'copas', turn: 1, leader: 0, target: 99, quedas: [0, 0], points: [50, 50],
+    hands: [[], [C('A|paus')]], trick: [{ by: 0, card: C('3|paus') }]
+  });
+  const r = E.playCard(st, 1, 0);
+  assert.strictEqual(r.dealEnd, true);
+  assert.strictEqual(r.matchEnd, false);
+  assert.deepStrictEqual(st.points, [50, 61]);
+  assert.deepStrictEqual(st.dealResult.gain, [0, 1], 'points rule still awards its queda');
+  assert.deepStrictEqual(st.quedas, [0, 2], 'Réle (+1) + points-based gain (+1)');
+  assert.strictEqual(st.phase, 'dealEnd');
+});
+
+test('Réle on a 60-60 deal: no points gain, Réle queda still counts', function () {
+  const st = base({
+    trump: 'copas', turn: 1, leader: 0, target: 99, quedas: [0, 0], points: [60, 49],
+    hands: [[], [C('A|paus')]], trick: [{ by: 0, card: C('3|paus') }]
+  });
+  const r = E.playCard(st, 1, 0);
+  assert.deepStrictEqual(st.points, [60, 60]);
+  assert.deepStrictEqual(st.dealResult.gain, [0, 0], '60-60 awards no points-based queda');
+  assert.deepStrictEqual(st.quedas, [0, 1], 'the +1 Réle queda stays');
+  assert.strictEqual(st.phase, 'dealEnd');
+});
+
+test('Réle can overshoot the target (trump ace at 2 quedas -> 4) and ends the match', function () {
+  const st = base({
+    target: 3, quedas: [2, 2], dealNo: 5, trump: 'ouros', turn: 1, leader: 0,
+    hands: [[C('2|paus')], [C('A|ouros')]], trick: [{ by: 0, card: C('6|paus') }]
+  });
+  const r = E.playCard(st, 1, 0);
+  assert.strictEqual(r.winner, 1);
+  assert.strictEqual(r.rele.quedas, 2);
+  assert.deepStrictEqual(st.quedas, [2, 4]);
+  assert.strictEqual(r.matchEnd, true);
+  assert.strictEqual(st.winner, 1);
+});
+
 test('draw order: winner first, vira drawn last; 20 tricks per deal', function () {
-  const st = E.createMatch({ seed: 4242 });
+  const st = E.createMatch({ seed: 4242, target: 999 });
   const viraId = st.vira.id;
   let lastDraw = null;
   let before = idsOf(st).length;
@@ -255,10 +393,11 @@ test('deal end awards quedas and match ends at target', function () {
 
 test('fuzz: random legal play over 80 deals keeps every invariant', function () {
   for (let seed = 1; seed <= 80; seed++) {
-    const st = E.createMatch({ seed: seed * 7919 });
+    const st = E.createMatch({ seed: seed * 7919, target: 999 });
     let guard = 0, rand = (seed * 2654435761) >>> 0;
     function rnd() { rand = (rand * 1664525 + 1013904223) >>> 0; return rand / 4294967296; }
     const perPlayer = [0, 0];
+    const releSum = [0, 0];
     while (st.phase === 'play') {
       assert.ok(guard++ < 100, 'loop guard');
       const p = st.turn;
@@ -276,6 +415,17 @@ test('fuzz: random legal play over 80 deals keeps every invariant', function () 
         assert.strictEqual(st.trick.length, 0);
         assert.strictEqual(st.turn, r.winner);
         assert.strictEqual(st.leader, r.winner);
+        const wcard = r.cards.filter(function (x) { return x.by === r.winner; })[0].card;
+        if (r.rele) {
+          assert.strictEqual(wcard.r, 'A', 'only an Ace can win a Réle');
+          assert.strictEqual(r.rele.by, r.winner);
+          assert.strictEqual(r.rele.type, wcard.s === st.trump ? 'trunfo' : 'normal');
+          assert.strictEqual(r.rele.quedas, r.rele.type === 'trunfo' ? 2 : 1);
+          assert.strictEqual(r.rele.card, wcard.id);
+          releSum[r.winner] += r.rele.quedas;
+        } else {
+          assert.notStrictEqual(wcard.r, 'A', 'an Ace that wins the trick must be a Réle');
+        }
       }
       checkConservation(st, 'fuzz seed ' + seed);
       if (st.deck.length) assert.strictEqual(st.vira.id, st.deck[0].id, 'vira is the bottom card of the monte');
@@ -287,6 +437,8 @@ test('fuzz: random legal play over 80 deals keeps every invariant', function () 
     assert.strictEqual(perPlayer[1], 20);
     assert.deepStrictEqual(st.dealResult.gain, E.scoreDeal(st.points));
     assert.strictEqual(st.phase, 'dealEnd');
+    assert.deepStrictEqual(st.quedas, [E.scoreDeal(st.points)[0] + releSum[0], E.scoreDeal(st.points)[1] + releSum[1]], 'quedas = deal gain + Réle bonuses');
+    assert.strictEqual(st.reles.length > 0, true, 'some Réle occurred across 80 deals');
   }
 });
 
@@ -354,12 +506,14 @@ test('AI balance at match level (fixed seeds 72000+): hard > medium > easy', fun
     return { w: w / n, qm: qm / n };
   }
   const mf = matches('medio', 'facil', 40, 72000);
-  const dm = matches('dificil', 'medio', 30, 72100);
-  const md = matches('medio', 'dificil', 30, 72200);
-  console.log('     match: medium vs easy ' + mf.w.toFixed(2) + ' (quedas ' + mf.qm.toFixed(2) + ') | hard vs medium ' + dm.w.toFixed(2) + ' (' + dm.qm.toFixed(2) + ') | medium vs hard ' + md.w.toFixed(2) + ' (' + md.qm.toFixed(2) + ')');
+  const dm = matches('dificil', 'medio', 60, 72100);
+  const md = matches('medio', 'dificil', 60, 72200);
+  const hardWin = (dm.w + (1 - md.w)) / 2;
+  const hardQ = (dm.qm - md.qm) / 2;
+  console.log('     match: medium vs easy ' + mf.w.toFixed(2) + ' (quedas ' + mf.qm.toFixed(2) + ') | hard vs medium ' + dm.w.toFixed(2) + ' (' + dm.qm.toFixed(2) + ') | medium vs hard ' + md.w.toFixed(2) + ' (' + md.qm.toFixed(2) + ') | hard overall ' + hardWin.toFixed(3));
   assert.ok(mf.w >= 0.65 && mf.qm > 0.5, 'medium wins most matches vs easy');
-  assert.ok(dm.w >= 0.55 && dm.qm > 0.3, 'hard wins most matches vs medium');
-  assert.ok(md.w <= 0.50 && md.qm < 0, 'medium loses the match series vs hard');
+  // Réle bonuses add big swings per deal, so the match-level edge of hard narrows; assert it across both seats.
+  assert.ok(hardWin >= 0.55 && hardQ > 0.1, 'hard is the strongest at match level (both seats): ' + hardWin + ' / ' + hardQ);
 });
 
 test('AI hard latency: per-move p95 and max stay far below the 120 ms UI budget', function () {
@@ -600,13 +754,14 @@ test('match end can overshoot the target (4 and 5 quedas) and stops the match', 
   assert.strictEqual(st.phase, 'matchEnd');
   assert.strictEqual(E.nextDeal(st).ok, false, 'match is over even with an overshoot');
 
-  // 2 quedas + 3 (capote 120) = 5
+  // 2 quedas + 3 (capote 120) = 5 — no Ace wins the trick, so there is no Réle
   st = base({
     target: 3, quedas: [2, 0], dealNo: 4, trump: 'copas', turn: 1, leader: 0, deck: [], vira: null,
-    hands: [[], [C('4|paus')]], trick: [{ by: 0, card: C('A|paus') }], points: [109, 0]
+    hands: [[], [C('4|paus')]], trick: [{ by: 0, card: C('7|paus') }], points: [110, 0]
   });
   r = E.playCard(st, 1, 0);
-  assert.strictEqual(r.pts, 11);
+  assert.strictEqual(r.rele, null);
+  assert.strictEqual(r.pts, 10);
   assert.deepStrictEqual(st.points, [120, 0]);
   assert.deepStrictEqual(st.dealResult.gain, [3, 0]);
   assert.deepStrictEqual(st.quedas, [5, 0]);
@@ -690,7 +845,7 @@ test('AI: every level is legal in forced states, is a pure query, and handles ba
 test('full deals driven by each AI level: legal every turn, 20 tricks, 120 points, exact scoring', function () {
   for (let seed = 31; seed <= 33; seed++) {
     for (const level of ['facil', 'medio', 'dificil']) {
-      const st = E.createMatch({ seed: seed * 101, difficulty: level, target: 3 });
+      const st = E.createMatch({ seed: seed * 101, difficulty: level, target: 999 });
       let guard = 0, plays = [0, 0];
       while (st.phase === 'play' && guard++ < 80) {
         const p = st.turn;
@@ -708,7 +863,9 @@ test('full deals driven by each AI level: legal every turn, 20 tricks, 120 point
       assert.strictEqual(st.points[0] + st.points[1], 120);
       assert.strictEqual(st.phase, 'dealEnd');
       assert.deepStrictEqual(st.dealResult.gain, E.scoreDeal(st.points));
-      assert.deepStrictEqual(st.quedas, E.scoreDeal(st.points));
+      const rq = [0, 0];
+      st.reles.forEach(function (x) { rq[x.by] += x.quedas; });
+      assert.deepStrictEqual(st.quedas, [E.scoreDeal(st.points)[0] + rq[0], E.scoreDeal(st.points)[1] + rq[1]]);
       checkConservation(st, 'ai deal ' + level + ' ' + seed);
     }
   }
@@ -728,8 +885,8 @@ test('deal shuffles depend on the seed only, not on how the previous deal was pl
   }
   const first = function (legal) { return legal[0]; };
   const last = function (legal) { return legal[legal.length - 1]; };
-  const a = E.createMatch({ seed: 24680, difficulty: 'facil' });
-  const b = E.createMatch({ seed: 24680, difficulty: 'facil' });
+  const a = E.createMatch({ seed: 24680, difficulty: 'facil', target: 999 });
+  const b = E.createMatch({ seed: 24680, difficulty: 'facil', target: 999 });
   playDeal(a, first);
   playDeal(b, last);
   assert.strictEqual(a.points[0] + a.points[1], 120);
@@ -758,25 +915,38 @@ test('handOrder: trumps last, suit blocks in deck order, strength descending ins
   assert.deepStrictEqual(inv, [0, 1, 2, 3, 4, 5], 'is a permutation of the hand indexes');
 });
 
-test('simulateMatch: history sums to the final quedas, 120 points per deal, leader alternates', function () {
+test('simulateMatch: completed deals + Réle bonuses sum to the final quedas; leader alternates', function () {
   const cases = [[7001, 'medio', 'medio', 3], [7002, 'dificil', 'facil', 3], [7003, 'facil', 'facil', 3], [7004, 'medio', 'medio', 5]];
   for (const c of cases) {
     const m = E.simulateMatch(c[0], c[1], c[2], c[3]);
     assert.ok(m.winner === 0 || m.winner === 1);
-    assert.strictEqual(m.deals, m.history.length, 'one history entry per deal');
     assert.ok(m.deals >= 1 && m.deals <= 30);
+    assert.ok(m.deals === m.history.length || m.deals === m.history.length + 1,
+      'history has one entry per completed deal; the last deal may end early on a Réle');
     assert.ok(m.quedas[m.winner] >= c[3], 'winner reached the target (' + m.quedas + ')');
     assert.ok(m.quedas[1 - m.winner] < c[3], 'loser stayed below the target');
     const sum = [0, 0];
     m.history.forEach(function (h, i) {
       assert.strictEqual(h.dealNo, i + 1, 'deals are sequential');
-      assert.strictEqual(h.points[0] + h.points[1], 120, 'every deal adds to 120 points');
+      assert.strictEqual(h.points[0] + h.points[1], 120, 'every completed deal adds to 120 points');
       assert.deepStrictEqual(h.gain, E.scoreDeal(h.points), 'gain follows the scoring table');
       sum[0] += h.gain[0]; sum[1] += h.gain[1];
     });
-    assert.deepStrictEqual(sum, m.quedas, 'final quedas are exactly the sum of the deals gains');
-    const last = m.history[m.history.length - 1];
-    assert.ok(last.gain[m.winner] > 0, 'the match ends on a deal won by the champion');
+    const rsum = [0, 0];
+    m.reles.forEach(function (r) {
+      assert.ok(r.dealNo >= 1 && r.dealNo <= m.deals, 'Réle belongs to a deal of this match');
+      assert.strictEqual(r.type === 'trunfo' ? 2 : 1, r.quedas);
+      rsum[r.by] += r.quedas;
+    });
+    assert.deepStrictEqual([sum[0] + rsum[0], sum[1] + rsum[1]], m.quedas, 'final quedas = deal gains + Réle bonuses');
+    if (m.deals === m.history.length) {
+      const last = m.history[m.history.length - 1];
+      assert.ok(last.gain[m.winner] > 0 || m.reles.some(function (r) { return r.dealNo === m.deals && r.by === m.winner; }),
+        'the match ends on points or on a Réle by the champion');
+    } else {
+      assert.ok(m.reles.some(function (r) { return r.dealNo === m.deals && r.by === m.winner; }),
+        'an early-ending deal ended on a Réle by the champion');
+    }
   }
 });
 

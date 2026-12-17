@@ -729,6 +729,38 @@ button { font-family: inherit; color: inherit; }
 .float-gain span { font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: rgba(255, 236, 196, .82); font-weight: 700; }
 .float-gain.neg { border-color: rgba(230, 166, 154, .55); box-shadow: 0 0 28px rgba(230, 166, 154, .18), inset 0 1px 0 rgba(255, 255, 255, .12); }
 .float-gain.neg b { color: #ffc6b8; text-shadow: 0 0 20px rgba(230, 166, 154, .4); }
+.float-rele {
+  position: absolute; left: 50%; top: 12%;
+  transform: translate(-50%, 0);
+  display: inline-flex; flex-direction: column; align-items: center; gap: 1px;
+  padding: 7px 18px 9px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(52, 36, 6, .94), rgba(24, 15, 2, .92));
+  border: 1px solid rgba(242, 219, 160, .85);
+  box-shadow: 0 0 36px rgba(242, 219, 160, .4), inset 0 1px 0 rgba(255, 255, 255, .22), 0 16px 30px -14px rgba(0, 0, 0, .85);
+  color: var(--gold-2);
+  animation: floatRele 2.0s var(--ease) both;
+  white-space: nowrap; z-index: 3;
+}
+.float-rele b {
+  font-family: var(--serif); font-weight: 700; font-size: clamp(16px, 1.6vw, 21px); line-height: 1.05;
+  letter-spacing: .02em; color: #ffe9b8; text-shadow: 0 0 18px rgba(242, 219, 160, .55);
+}
+.float-rele span { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: rgba(255, 236, 196, .92); font-weight: 700; }
+.float-rele.trump { border-color: #ffe3a1; box-shadow: 0 0 46px rgba(242, 219, 160, .55), inset 0 1px 0 rgba(255, 255, 255, .26), 0 16px 30px -14px rgba(0, 0, 0, .85); }
+@keyframes floatRele {
+  0% { opacity: 0; transform: translate(-50%, 10px) scale(.7); }
+  14% { opacity: 1; transform: translate(-50%, 0) scale(1.06); }
+  24% { transform: translate(-50%, 0) scale(1); }
+  78% { opacity: 1; transform: translate(-50%, -6px); }
+  100% { opacity: 0; transform: translate(-50%, -16px); }
+}
+.score-side.rele-pop { animation: relePulse 1.1s ease-out both; }
+@keyframes relePulse {
+  0% { filter: drop-shadow(0 0 0 rgba(255, 226, 150, 0)); transform: scale(1); }
+  25% { filter: drop-shadow(0 0 14px rgba(255, 226, 150, .95)); transform: scale(1.08); }
+  100% { filter: drop-shadow(0 0 0 rgba(255, 226, 150, 0)); transform: scale(1); }
+}
 @keyframes floatGain {
   0% { opacity: 0; transform: translate(-50%, -30%) scale(.62); }
   20% { opacity: 1; transform: translate(-50%, -58%) scale(1.08); }
@@ -1084,6 +1116,12 @@ button { font-family: inherit; color: inherit; }
   text-shadow: none; font-size: 0; z-index: 1; mix-blend-mode: normal;
 }
 .card.back.style-clube .back-dot { position: absolute; left: 50%; top: 50%; width: 12%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: #b98a2f; z-index: 2; }
+
+.rules-rele .rele-rows { display: grid; grid-template-columns: 1fr; gap: 4px; margin: 6px 0 5px; }
+.rules-rele .rele-rows span { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 4px 9px; border-radius: 8px; background: rgba(217, 180, 106, .09); border: 1px solid rgba(217, 180, 106, .18); font-size: 11.5px; line-height: 1.25; }
+.rules-rele .rele-rows i { font-style: normal; font-family: var(--serif); font-weight: 700; color: var(--gold-2); white-space: nowrap; }
+.quedas-gain.rele-line { color: #ffe3a1; }
+.quedas-gain.rele-line b { color: #fff0c2; }
 
 /* =========================================================
    MODALS
@@ -1442,19 +1480,24 @@ button { font-family: inherit; color: inherit; }
 }
 
 /* rules fit inside the 720px desktop viewport without hiding the CTA behind the fade */
-@media (max-height: 760px) and (min-width: 761px) {
+@media (max-height: 900px) and (min-width: 761px) {
   .modal-card.wide .modal-scroll { padding-top: 16px; padding-bottom: 9px; }
   .modal-card.wide .modal-title { margin-bottom: 8px; }
   .modal-card.wide .rules-lead { font-size: 13px; line-height: 1.42; margin-bottom: 5px; }
-  .modal-card.wide .rules-sec { padding: 4px 0; }
+  .modal-card.wide .rules-sec { padding: 3px 0; }
   .modal-card.wide .rules-col > .rules-sec:first-child { padding-top: 0; }
   .modal-card.wide .rules-col > .rules-sec:last-child { padding-bottom: 0; }
   .modal-card.wide .rules-sec h3 { margin-bottom: 4px; }
-  .modal-card.wide .rules-sec p { margin-bottom: 4px; line-height: 1.46; }
-  .modal-card.wide .rules-sec p[style] { margin-top: 6px !important; }
+  .modal-card.wide { width: min(820px, 100%); }
+  .modal-card.wide .rules-sec p { margin-bottom: 3px; line-height: 1.42; font-size: 11.4px; }
+  .modal-card.wide .rules-sec p[style] { margin-top: 5px !important; }
+  .modal-card.wide .steps li { line-height: 1.42; font-size: 11.4px; }
+  .modal-card.wide .rules-rele .rele-rows { margin: 5px 0 4px; }
+  .modal-card.wide .rules-rele .rele-rows span { padding: 3px 8px; font-size: 11px; }
+  .modal-card.wide .rules-rele h3 { margin-bottom: 3px; }
   .modal-card.wide .vals { margin: 7px 0 0; }
   .modal-card.wide .steps { gap: 3px; }
-  .modal-card.wide .rules-grid + .modal-actions { margin-top: 12px; }
+  .modal-card.wide .rules-grid + .modal-actions { margin-top: 8px; }
   .modal-card.wide .modal-actions .btn-primary { height: 48px; }
 }
 
@@ -1917,7 +1960,9 @@ button { font-family: inherit; color: inherit; }
 (function (root) {
   'use strict';
 
-  const VERSION = '1.1.0';
+  const VERSION = '1.2.0';
+  /* Réle: an Ace that wins the trick awards quedas directly (house rule). */
+  const RELE = { normal: 1, trunfo: 2 };
 
   const SUITS = [
     { id: 'copas', name: 'Copas', short: 'Copas' },
@@ -1983,6 +2028,7 @@ button { font-family: inherit; color: inherit; }
       dealNo: 0,
       quedas: [0, 0],
       history: [],
+      reles: [],
       winner: null,
       phase: 'idle'
     };
@@ -2095,6 +2141,18 @@ button { font-family: inherit; color: inherit; }
     const cards = st.trick.slice();
     const ledSuit = cards[0].card.s;
     const win = trickWinner(ledSuit, st.trump, cards);
+    const winCard = cards[win === cards[0].by ? 0 : 1].card;
+    /* Réle: when the winning card is an Ace, its player earns quedas directly on the
+       match scoreboard — +1 for a normal (non-trump) Ace, +2 for the Ace of trumps. */
+    let rele = null;
+    if (winCard.r === 'A') {
+      const type = winCard.s === st.trump ? 'trunfo' : 'normal';
+      const bonus = RELE[type];
+      if (!st.reles) st.reles = [];
+      st.quedas[win] += bonus;
+      rele = { by: win, type: type, quedas: bonus, card: winCard.id, trick: st.tricksInDeal + 1 };
+      st.reles.push({ dealNo: st.dealNo, trick: st.tricksInDeal + 1, by: win, type: type, quedas: bonus, card: winCard.id });
+    }
     const pts = pointsOf(cards[0].card) + pointsOf(cards[1].card);
     st.points[win] += pts;
     st.captured[win] += 2;
@@ -2111,6 +2169,16 @@ button { font-family: inherit; color: inherit; }
     st.vira = st.deck.length ? st.deck[0] : null;
 
     let dealEnd = false, matchEnd = false;
+    /* A Réle that reaches the target ends the match immediately, even mid-deal. */
+    if (rele && (st.quedas[0] >= st.target || st.quedas[1] >= st.target)) {
+      st.phase = 'matchEnd';
+      st.winner = st.quedas[0] >= st.target ? 0 : 1;
+      st.dealResult = null;
+      return {
+        ok: true, trickComplete: true, winner: win, pts: pts, cards: cards, rele: rele,
+        dealEnd: false, matchEnd: true, phase: st.phase
+      };
+    }
     if (!st.hands[0].length && !st.hands[1].length) {
       st.phase = 'dealEnd';
       dealEnd = true;
@@ -2127,7 +2195,7 @@ button { font-family: inherit; color: inherit; }
     }
 
     return {
-      ok: true, trickComplete: true, winner: win, pts: pts, cards: cards,
+      ok: true, trickComplete: true, winner: win, pts: pts, cards: cards, rele: rele,
       dealEnd: dealEnd, matchEnd: matchEnd, phase: st.phase
     };
   }
@@ -2153,7 +2221,9 @@ button { font-family: inherit; color: inherit; }
   }
 
   function winCost(c, trump) {
-    return strengthOf(c) + (c.s === trump ? 14 : 0) + pointsOf(c) * 1.2;
+    // An Ace that wins grants a Réle, so it is cheaper to spend on a trick.
+    return strengthOf(c) + (c.s === trump ? 14 : 0) + pointsOf(c) * 1.2 -
+      (c.r === 'A' ? (c.s === trump ? 28 : 16) : 0);
   }
 
   function dumpCost(c, trump) {
@@ -2205,6 +2275,7 @@ button { font-family: inherit; color: inherit; }
           else if (pts >= 2) sc = -4 - pts;    // don't feed points
           else sc = 8 - str * 0.6;             // dump a blank
         }
+        if (c.r === 'A') sc += (c.s === trump ? 9 : 3); // leading an Ace can win a Réle
         if (sc > bestScore) { bestScore = sc; best = i; }
       }
       return best;
@@ -2224,7 +2295,8 @@ button { font-family: inherit; color: inherit; }
       const lastTrick = st.deck.length === 0 && hand.length === 1;
       const cheapBlank = wc.s !== trump && strengthOf(wc) <= 5;
       const cheapNonTrump = wc.s !== trump && strIsAtMost(wc, 7);
-      if (lastTrick || oppPts >= 3 || cheapBlank || (oppPts >= 2 && cheapNonTrump)) pick = w;
+      const aceRele = wc.r === 'A';
+      if (lastTrick || oppPts >= 3 || cheapBlank || aceRele || (oppPts >= 2 && cheapNonTrump)) pick = w;
     }
     if (pick < 0) {
       if (losers.length) {
@@ -2289,6 +2361,7 @@ button { font-family: inherit; color: inherit; }
       trick: st.trick.map(function (t) { return { by: t.by, card: cp(t.card) }; }),
       points: [st.points[0], st.points[1]], captured: [st.captured[0], st.captured[1]],
       seen: st.seen.slice(), tricksInDeal: st.tricksInDeal,
+      reles: st.reles ? st.reles.slice() : [],
       lastTrick: st.lastTrick, dealResult: st.dealResult
     };
   }
@@ -2327,18 +2400,24 @@ button { font-family: inherit; color: inherit; }
       const r = playCard(sim, me, idx);
       if (!r.ok) break;
     }
+    return leafValue(sim, p);
+  }
+
+  /* Match-aware leaf value: points scored in the deal plus the current quedas gap.
+     A finished match dominates; a Réle bonus (a queda) is worth ~30 points of margin. */
+  function leafValue(sim, p) {
     const my = sim.points[p], op = sim.points[1 - p];
-    return (my - op) + (my > op ? 6 : 0);
+    const q = (sim.quedas[p] || 0) - (sim.quedas[1 - p] || 0);
+    const base = (my - op) + (my > op ? 6 : 0) + q * 40;
+    if (sim.phase === 'matchEnd') return (sim.winner === p ? 800 : -800) + (my - op) * 0.5;
+    return base;
   }
 
   /* Perfect-information minimax for the endgame: once the monte is empty every remaining
      card is either in our hand, in `seen` or in the opponent's hand (unseen), so no
      determinization is needed. Small tree (<=3 cards each), deterministic tie-break. */
   function endgameValue(sim, p, alpha, beta) {
-    if (sim.phase !== 'play') {
-      const my = sim.points[p], op = sim.points[1 - p];
-      return (my - op) + (my > op ? 6 : 0);
-    }
+    if (sim.phase !== 'play') return leafValue(sim, p);
     const me = sim.turn;
     const legal = legalMoves(sim, me);
     const maxing = me === p;
@@ -2363,7 +2442,7 @@ button { font-family: inherit; color: inherit; }
     const legal = legalMoves(st, p);
     if (legal.length === 1) return legal[0];
     if (st.deck.length === 0) return chooseEndgame(st, p, legal);
-    const N = samples || 24;
+    const N = samples || 32;
     const base = (st.seed ^ Math.imul(st.dealNo, 0x9e3779b1) ^ Math.imul(st.tricksInDeal + 1, 0x85ebca6b) ^ Math.imul(st.points[0] * 31 + st.points[1] * 131 + 1, 0x27d4eb2d)) >>> 0;
     /* Common random numbers: the same N determinized worlds are used to evaluate every
        legal move, so the comparison is paired (lower variance) and the world is built once. */
@@ -2437,12 +2516,12 @@ button { font-family: inherit; color: inherit; }
       }
       if (st.phase === 'dealEnd') nextDeal(st);
     }
-    return { winner: st.winner, quedas: [st.quedas[0], st.quedas[1]], deals: st.dealNo, history: st.history };
+    return { winner: st.winner, quedas: [st.quedas[0], st.quedas[1]], deals: st.dealNo, history: st.history, reles: st.reles.slice() };
   }
 
   /* ---------- exports ---------- */
   const api = {
-    VERSION: VERSION,
+    VERSION: VERSION, RELE: RELE,
     SUITS: SUITS, RANKS: RANKS, RANK: RANK, SUIT: SUIT, ALL: ALL,
     pointsOf: pointsOf, strengthOf: strengthOf, cardName: cardName,
     createMatch: createMatch, startDeal: startDeal, nextDeal: nextDeal,
@@ -2546,6 +2625,13 @@ button { font-family: inherit; color: inherit; }
     lose: function () {
       tone({ freq: 293.66, dur: 0.2, type: 'sine', gain: 0.055 });
       tone({ freq: 220, dur: 0.3, type: 'sine', gain: 0.05, delay: 0.1 });
+    },
+    rele: function () {
+      [783.99, 987.77, 1174.66, 1567.98].forEach(function (f, i) {
+        tone({ freq: f, dur: 0.24, type: 'triangle', gain: 0.055, delay: i * 0.06 });
+      });
+      tone({ freq: 392, dur: 0.42, type: 'sine', gain: 0.045, delay: 0.02 });
+      noise({ dur: 0.42, gain: 0.032, freq: 6200, type: 'highpass', delay: 0.06 });
     },
     swap: function () {
       noise({ dur: 0.09, gain: 0.08, freq: 1800, to: 4200 });
@@ -3218,9 +3304,11 @@ button { font-family: inherit; color: inherit; }
       if (ui.pending.phase === 'winner') {
         const who = ui.pending.winner === 0 ? 'Você' : 'Oponente';
         const pts = ui.pending.pts;
-        txt = who + ' levou a vaza' + (pts ? ' · +' + pts + (pts === 1 ? ' ponto' : ' pontos') : '');
+        const rl = ui.pending.rele;
+        txt = who + ' levou a vaza' + (pts ? ' · +' + pts + (pts === 1 ? ' ponto' : ' pontos') : '') + (rl ? ' · Réle +' + rl.quedas : '');
         accent = ui.pending.winner === 0;
-        live = who + ' levou a vaza, ' + (pts ? pts + (pts === 1 ? ' ponto' : ' pontos') : 'sem pontos') + '.';
+        live = who + ' levou a vaza, ' + (pts ? pts + (pts === 1 ? ' ponto' : ' pontos') : 'sem pontos') + '.' +
+          (rl ? ' Réle' + (rl.type === 'trunfo' ? ' de trunfo' : '') + ': +' + rl.quedas + (rl.quedas === 1 ? ' queda.' : ' quedas.') : '');
       } else {
         txt = 'Vaza em disputa…';
       }
@@ -3272,6 +3360,33 @@ button { font-family: inherit; color: inherit; }
     }
     layer.appendChild(el);
     setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1500);
+  }
+
+  /* Réle bonus float, anchored under the scorer's side of the scoreboard */
+  function spawnRele(rele) {
+    const layer = $('#float-layer');
+    if (!layer) return;
+    const el = document.createElement('span');
+    el.className = 'float-rele' + (rele.type === 'trunfo' ? ' trump' : '');
+    el.innerHTML = '<b>Réle' + (rele.type === 'trunfo' ? ' de trunfo' : '') + '</b><span>+' + rele.quedas + (rele.quedas === 1 ? ' queda' : ' quedas') + '</span>';
+    const side = $(rele.by === 0 ? '.score-you' : '.score-ai');
+    const lr = layer.getBoundingClientRect();
+    if (side && lr.width) {
+      const r = side.getBoundingClientRect();
+      el.style.left = (r.left + r.width / 2 - lr.left) + 'px';
+      el.style.top = Math.max(8, r.bottom - lr.top + 14) + 'px';
+    }
+    layer.appendChild(el);
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 2100);
+  }
+
+  function flashQuedas(winner) {
+    const side = $(winner === 0 ? '.score-you' : '.score-ai');
+    if (!side) return;
+    side.classList.remove('rele-pop');
+    void side.offsetWidth;
+    side.classList.add('rele-pop');
+    setTimeout(function () { side.classList.remove('rele-pop'); }, 1400);
   }
 
   function markCollect(winner) {
@@ -3423,7 +3538,14 @@ button { font-family: inherit; color: inherit; }
     else title = g[1] >= 3 ? 'Capote do <em>oponente</em>' : 'O oponente levou a <em>mão</em>';
     const gainTxt = g[0] ? 'Você ganhou <b>' + g[0] + (g[0] === 1 ? ' queda' : ' quedas') + '</b>'
       : g[1] ? 'O oponente ganhou <b>' + g[1] + (g[1] === 1 ? ' queda' : ' quedas') + '</b>'
-        : 'Ninguém marca queda nesta mão — 60 a 60.';
+        : (a === b ? 'Ninguém marca queda nesta mão — 60 a 60.' : 'Nenhum dos dois chegou a 61 pontos — nenhuma queda pelos pontos.');
+    const dealReles = (st.reles || []).filter(function (r) { return r.dealNo === dr.dealNo; });
+    let rl0 = 0, rl1 = 0;
+    dealReles.forEach(function (r) { if (r.by === 0) rl0 += r.quedas; else rl1 += r.quedas; });
+    const releTxt = (rl0 || rl1)
+      ? '<div class="quedas-gain rele-line">Réle nesta mão: ' + (rl0 ? 'Você <b>+' + rl0 + '</b>' : '') +
+        (rl0 && rl1 ? ' · ' : '') + (rl1 ? 'Oponente <b>+' + rl1 + '</b>' : '') + '</div>'
+      : '';
     return (
       '<div class="modal-kicker">Mão ' + dr.dealNo + ' · encerrada</div>' +
       '<h2 class="modal-title" id="modal-title">' + title + '</h2>' +
@@ -3432,7 +3554,7 @@ button { font-family: inherit; color: inherit; }
       '  <span class="x">×</span>' +
       '  <div class="side' + (win === 1 ? ' win' : '') + '"><span class="who">Oponente</span><span class="num">' + b + '</span></div>' +
       '</div>' +
-      '<div class="quedas-gain">' + gainTxt + '</div>' +
+      '<div class="quedas-gain">' + gainTxt + '</div>' + releTxt +
       '<div class="quedas-panel"><span class="q-label">Quedas na partida</span>' +
       quedasBoard(st.quedas[0], st.quedas[1], st.target) +
       '</div>' +
@@ -3464,6 +3586,15 @@ button { font-family: inherit; color: inherit; }
     const won = st.winner === 0;
     const s = loadStats();
     const last = st.history[st.history.length - 1];
+    const midDeal = !st.dealResult && st.phase === 'matchEnd';
+    let lastLine = '';
+    if (midDeal) {
+      const dr = (st.reles || []).filter(function (r) { return r.dealNo === st.dealNo; }).pop();
+      const lbl = dr && dr.type === 'trunfo' ? 'Réle de trunfo (+2 quedas)' : 'Réle (+1 queda)';
+      lastLine = '<div class="quedas-gain rele-line">Partida decidida por <b>' + lbl + '</b> na mão ' + st.dealNo + '</div>';
+    } else if (last) {
+      lastLine = '<div class="quedas-gain">Última mão: <b>Você ' + last.points[0] + ' × ' + last.points[1] + ' Oponente</b></div>';
+    }
     const streakLine = s.streak > 0
       ? '<div class="quedas-gain">Sequência atual: <b>' + s.streak + '</b> · melhor sequência: <b>' + s.best + '</b></div>'
       : (s.best > 0 ? '<div class="quedas-gain">Melhor sequência: <b>' + s.best + '</b></div>' : '');
@@ -3477,7 +3608,7 @@ button { font-family: inherit; color: inherit; }
       '<div class="quedas-panel"><span class="q-label">Quedas finais</span>' +
       quedasBoard(st.quedas[0], st.quedas[1], Math.max(st.target, st.quedas[0], st.quedas[1])) +
       '</div>' +
-      (last ? '<div class="quedas-gain">Última mão: <b>Você ' + last.points[0] + ' × ' + last.points[1] + ' Oponente</b></div>' : '') +
+      lastLine +
       streakLine +
       '<div class="modal-actions">' +
       '  <button class="btn btn-primary" type="button" data-action="play-again" data-autofocus>Jogar novamente</button>' +
@@ -3534,7 +3665,7 @@ button { font-family: inherit; color: inherit; }
       '<div class="rules-head">' +
       '  <div class="modal-kicker">Como jogar</div>' +
       '  <h2 class="modal-title" id="modal-title">A arte da <em>vaza</em></h2>' +
-      '  <p class="rules-lead">Bisca é um jogo de vazas para dois jogadores, com baralho de 40 cartas. A cada mão, some mais pontos que o oponente; na partida, conquiste 3 quedas primeiro.</p>' +
+      '  <p class="rules-lead">Bisca: dois jogadores, baralho de 40 cartas. Some mais pontos que o oponente a cada mão e chegue primeiro a 3 quedas.</p>' +
       '</div>' +
       '<div class="rules-grid">' +
       '<div class="rules-col">' +
@@ -3563,7 +3694,7 @@ button { font-family: inherit; color: inherit; }
       '<div class="rules-col">' +
       '<div class="rules-sec">' +
       '  <h3>A troca do 2 pela vira</h3>' +
-      '  <p>Quem tem o <b>2 do naipe de trunfo</b> pode trocá-lo pela vira na sua vez, desde que ainda haja cartas para comprar no monte. O 2 vira a nova vira e o naipe de trunfo não muda. Depois da troca, jogue normalmente. O botão <b>“Trocar o 2 pela vira”</b> aparece acima da sua mão quando a troca é possível.</p>' +
+      '  <p>Quem tem o <b>2 do naipe de trunfo</b> pode trocá-lo pela vira na sua vez, enquanto houver cartas no monte. O 2 vira a nova vira e o trunfo não muda; depois, jogue normalmente. O botão <b>“Trocar o 2 pela vira”</b> aparece acima da mão quando disponível.</p>' +
       '</div>' +
       '<div class="rules-sec">' +
       '  <h3>Pontuação e quedas</h3>' +
@@ -3574,6 +3705,14 @@ button { font-family: inherit; color: inherit; }
       '    <p><b>60 a 60</b> — ninguém pontua</p>' +
       '  </div>' +
       '  <p style="margin-top:8px">A partida termina quando alguém soma <b>3 quedas</b>. Você abre a primeira vaza da primeira mão; nas mãos seguintes, a saída alterna.</p>' +
+      '</div>' +
+      '<div class="rules-sec rules-rele">' +
+      '  <h3>Réle — bônus de quedas</h3>' +
+      '  <p>Vencer a vaza com um <b>Ás</b> é um <b>Réle</b>: o bônus vai direto para as quedas de quem jogou o Ás, sem mexer nos pontos das cartas. Ao alcançar <b>3 quedas</b>, a partida termina na hora.</p>' +
+      '  <div class="rele-rows">' +
+      '    <span><b>Réle normal</b> · Ás do naipe puxado <i>+1 queda</i></span>' +
+      '    <span><b>Réle de trunfo</b> · Ás do naipe de trunfo <i>+2 quedas</i></span>' +
+      '  </div>' +
       '</div>' +
       '<div class="rules-sec">' +
       '  <h3>Controles</h3>' +
@@ -3593,7 +3732,7 @@ button { font-family: inherit; color: inherit; }
   /* ---------- play flow ---------- */
   function applyResult(res) {
     if (res && res.ok && res.trickComplete) {
-      ui.pending = { cards: res.cards, winner: res.winner, pts: res.pts, phase: 'reveal' };
+      ui.pending = { cards: res.cards, winner: res.winner, pts: res.pts, phase: 'reveal', rele: res.rele || null };
     }
   }
 
@@ -3645,12 +3784,18 @@ button { font-family: inherit; color: inherit; }
     const quiet = res.pts < 6;
     A.play(quiet ? 'trick' : (res.winner === 0 ? 'win' : 'lose'));
     spawnGain(res.winner, res.pts);
+    if (res.rele) {
+      A.play('rele');
+      spawnRele(res.rele);
+      flashQuedas(res.rele.by);
+      toast((res.rele.type === 'trunfo' ? 'Réle de trunfo! +2 quedas' : 'Réle! +1 queda') + (res.rele.by === 0 ? ' para você' : ' para o oponente'));
+    }
     await sleep(460 * SPEED);
     if (ui.pending && SPEED >= 0.5) markCollect(ui.pending.winner);
     await sleep(520 * SPEED);
     ui.pending = null;
     render();
-    if (res.dealEnd) {
+    if (res.dealEnd || res.matchEnd) {
       await sleep(110 * SPEED);
       if (res.matchEnd) {
         if (!ui.recorded) { ui.recorded = true; recordMatch(st.winner); }
