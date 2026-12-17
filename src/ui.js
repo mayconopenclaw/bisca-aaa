@@ -222,7 +222,11 @@
     if (ui.oppSig !== sig) {
       ui.oppSig = sig;
       wrap.innerHTML = '';
-      for (let i = 0; i < n; i++) wrap.appendChild(backEl('small'));
+      for (let i = 0; i < n; i++) {
+        const b = backEl('small');
+        b.style.setProperty('--i', String(i));
+        wrap.appendChild(b);
+      }
     }
     let status;
     if (ui.pending) status = ui.pending.phase === 'winner' ? (ui.pending.winner === 0 ? 'vaza sua' : 'vaza do oponente') : 'vaza em disputa';
@@ -331,6 +335,7 @@
         b.setAttribute('aria-label', 'Jogar ' + E.cardName(card) + (E.pointsOf(card) ? ', ' + E.pointsOf(card) + ' pontos' : ''));
         b.style.setProperty('--tilt', ((pos - mid) * 2.4).toFixed(2) + 'deg');
         b.style.setProperty('--dy', (Math.abs(pos - mid) * 3).toFixed(1) + 'px');
+        b.style.setProperty('--i', String(pos));
         b.appendChild(cardEl(card));
         const hint = document.createElement('span');
         hint.className = 'play-hint';
@@ -360,7 +365,19 @@
       if (first) first.focus({ preventScroll: true });
     }
 
-    $('#btn-swap').hidden = !(E.canSwap(st, 0) && !ui.busy && !ui.pending);
+    const swapOn = E.canSwap(st, 0) && !ui.busy && !ui.pending;
+    $('#btn-swap').hidden = !swapOn;
+
+    wrap.classList.toggle('my-turn', !!playable);
+    const hint = $('#hand-hint');
+    if (hint) {
+      hint.hidden = !playable || swapOn;
+      if (playable && !swapOn) {
+        const legalNow = legal.length;
+        const handN = st.hands[0].length;
+        hint.textContent = legalNow < handN ? 'Siga o naipe' : 'Toque para jogar';
+      }
+    }
 
     const pill = $('#turn-pill');
     pill.classList.remove('mine', 'wait');
@@ -418,8 +435,16 @@
     const layer = $('#float-layer');
     if (!layer) return;
     const el = document.createElement('span');
-    el.className = 'float-gain' + (winner === 1 ? ' neg' : '');
-    el.textContent = '+' + pts;
+    el.className = 'float-gain' + (winner === 1 ? ' neg' : '') + (pts ? '' : ' zero');
+    if (pts) el.innerHTML = '<b>+' + pts + '</b><span>' + (pts === 1 ? 'ponto' : 'pontos') + '</span>';
+    else el.innerHTML = '<b>Vaza</b>';
+    const win = $('.trick-cards .card.winner');
+    const lr = layer.getBoundingClientRect();
+    if (win && lr.width) {
+      const r = win.getBoundingClientRect();
+      el.style.left = (r.left + r.width / 2 - lr.left) + 'px';
+      el.style.top = Math.max(24, r.top - lr.top - 18) + 'px';
+    }
     layer.appendChild(el);
     setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1500);
   }
@@ -432,6 +457,15 @@
   }
 
   /* ---------- modal ---------- */
+  function updateModalFade() {
+    const root = $('#modal-root');
+    const sc = $('#modal-scroll');
+    const card = root && root.querySelector('.modal-card');
+    if (!sc || !card) return;
+    const more = sc.scrollHeight - sc.clientHeight - sc.scrollTop > 18;
+    card.classList.toggle('can-scroll', more);
+  }
+
   function openModal(html, opts) {
     opts = opts || {};
     const root = $('#modal-root');
@@ -440,9 +474,13 @@
     card.classList.toggle('wide', !!opts.wide);
     $('#modal-close').hidden = opts.closable === false;
     root.hidden = false;
+    const sc = $('#modal-scroll');
+    if (sc) sc.scrollTop = 0;
     modalState.open = true;
     modalState.closable = opts.closable !== false;
     modalState.onClose = opts.onClose || null;
+    requestAnimationFrame(updateModalFade);
+    setTimeout(updateModalFade, 60);
     setTimeout(function () {
       const f = root.querySelector('[data-autofocus]') || root.querySelector('.modal-actions .btn-primary');
       if (f) { try { f.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
@@ -474,6 +512,21 @@
     );
   }
 
+  function quedasBoard(q0, q1, total) {
+    const a = Math.max(total, q0), b = Math.max(total, q1);
+    return '<div class="q-board">' +
+      '<div class="q-side' + (q0 > q1 ? ' lead' : '') + '">' +
+      '  <span class="q-who">Você</span>' +
+      '  <span class="q-row"><span class="quedas big">' + dots(q0, a) + '</span><b class="q-num">' + q0 + '</b></span>' +
+      '</div>' +
+      '<span class="q-vs" aria-hidden="true">×</span>' +
+      '<div class="q-side' + (q1 > q0 ? ' lead' : '') + '">' +
+      '  <span class="q-who">Oponente</span>' +
+      '  <span class="q-row"><span class="quedas big">' + dots(q1, b) + '</span><b class="q-num">' + q1 + '</b></span>' +
+      '</div>' +
+      '</div>';
+  }
+
   function dealModalHTML() {
     const dr = st.dealResult || { points: st.points, gain: [0, 0], dealNo: st.dealNo };
     const a = dr.points[0], b = dr.points[1];
@@ -483,8 +536,8 @@
     if (win === -1) title = 'Mão <em>empatada</em>';
     else if (win === 0) title = g[0] >= 3 ? 'Capote! <em>120 pontos</em>' : 'Você levou a <em>mão</em>';
     else title = g[1] >= 3 ? 'Capote do <em>oponente</em>' : 'O oponente levou a <em>mão</em>';
-    const gainTxt = g[0] ? 'Você ganha <b>' + g[0] + (g[0] === 1 ? ' queda' : ' quedas') + '</b>'
-      : g[1] ? 'O oponente ganha <b>' + g[1] + (g[1] === 1 ? ' queda' : ' quedas') + '</b>'
+    const gainTxt = g[0] ? 'Você ganhou <b>' + g[0] + (g[0] === 1 ? ' queda' : ' quedas') + '</b>'
+      : g[1] ? 'O oponente ganhou <b>' + g[1] + (g[1] === 1 ? ' queda' : ' quedas') + '</b>'
         : 'Ninguém marca queda nesta mão — 60 a 60.';
     return (
       '<div class="modal-kicker">Mão ' + dr.dealNo + ' · encerrada</div>' +
@@ -495,9 +548,8 @@
       '  <div class="side' + (win === 1 ? ' win' : '') + '"><span class="who">Oponente</span><span class="num">' + b + '</span><span class="tag">' + (g[1] ? '+' + g[1] + (g[1] === 1 ? ' queda' : ' quedas') : '') + '</span></div>' +
       '</div>' +
       '<div class="quedas-gain">' + gainTxt + '</div>' +
-      '<div class="quedas-row"><span class="label">Quedas</span>' +
-      '  <div class="track"><span class="who2">Você</span><span class="quedas big">' + dots(st.quedas[0], st.target) + '</span>' +
-      '  <span class="quedas big">' + dots(st.quedas[1], st.target) + '</span><span class="who2 right">Oponente</span></div>' +
+      '<div class="quedas-panel"><span class="q-label">Quedas na partida</span>' +
+      quedasBoard(st.quedas[0], st.quedas[1], st.target) +
       '</div>' +
       '<div class="modal-actions"><button class="btn btn-primary" type="button" data-action="next-deal" data-autofocus>Próxima mão <span aria-hidden="true">→</span></button></div>'
     );
@@ -518,9 +570,8 @@
       '  <h2 class="modal-title" id="modal-title">' + (won ? 'Vitória' : 'Derrota') + '</h2>' +
       '</div>' +
       '<p class="modal-text center">' + (won ? 'A mesa foi sua. Você administrou o trunfo e fechou a partida.' : 'O oponente foi mais preciso desta vez. A revanche está logo ali.') + '</p>' +
-      '<div class="quedas-row"><span class="label">Quedas finais</span>' +
-      '  <div class="track"><span class="who2">Você</span><span class="quedas big">' + dots(st.quedas[0], Math.max(st.target, st.quedas[0])) + '</span>' +
-      '  <span class="quedas big">' + dots(st.quedas[1], Math.max(st.target, st.quedas[1])) + '</span><span class="who2 right">Oponente</span></div>' +
+      '<div class="quedas-panel"><span class="q-label">Quedas finais</span>' +
+      quedasBoard(st.quedas[0], st.quedas[1], Math.max(st.target, st.quedas[0], st.quedas[1])) +
       '</div>' +
       (last ? '<div class="quedas-gain" style="margin-top:10px">Última mão: <b>Você ' + last.points[0] + ' × ' + last.points[1] + ' Oponente</b></div>' : '') +
       '<div class="quedas-gain">Sequência atual: <b>' + s.streak + '</b> · melhor sequência: <b>' + s.best + '</b></div>' +
@@ -574,6 +625,8 @@
       '  <h2 class="modal-title" id="modal-title">A arte da <em>vaza</em></h2>' +
       '  <p class="rules-lead">Bisca é um jogo de vazas para dois jogadores, com baralho de 40 cartas. A cada mão, some mais pontos que o oponente; na partida, conquiste 3 quedas primeiro.</p>' +
       '</div>' +
+      '<div class="rules-grid">' +
+      '<div class="rules-col">' +
       '<div class="rules-sec">' +
       '  <h3>O baralho e os pontos</h3>' +
       '  <p>Cada naipe tem dez cartas: <b>Ás, 7, Rei, Valete, Dama, 6, 5, 4, 3 e 2</b>. Ao todo são <b>120 pontos</b> por mão.</p>' +
@@ -595,6 +648,8 @@
       '    <li><b>Compra:</b> depois de cada vaza, enquanto houver monte, quem venceu compra primeiro e o outro em seguida. São 20 vazas por mão.</li>' +
       '  </ol>' +
       '</div>' +
+      '</div>' +
+      '<div class="rules-col">' +
       '<div class="rules-sec">' +
       '  <h3>A troca do 2 pela vira</h3>' +
       '  <p>Quem tem o <b>2 do naipe de trunfo</b> pode trocá-lo pela vira na sua vez, desde que ainda haja cartas para comprar no monte. O 2 vira a nova vira e o naipe de trunfo não muda. Depois da troca, jogue normalmente. O botão <b>“Trocar o 2 pela vira”</b> aparece acima da sua mão quando a troca é possível.</p>' +
@@ -612,6 +667,8 @@
       '<div class="rules-sec">' +
       '  <h3>Controles</h3>' +
       '  <p><b>Mouse ou toque:</b> escolha a carta na sua mão. <b>Teclado:</b> setas para percorrer a mão, Enter ou Espaço para jogar, Esc para fechar janelas.</p>' +
+      '</div>' +
+      '</div>' +
       '</div>' +
       '<div class="modal-actions"><button class="btn btn-primary" type="button" data-action="close-modal" data-autofocus>' + (ui.screen === 'menu' ? 'Entendi, vamos jogar' : 'Voltar ao jogo') + '</button></div>'
     );
@@ -809,6 +866,7 @@
     });
 
     $('#modal-close').addEventListener('click', function () { closeModal(false); });
+    $('#modal-scroll').addEventListener('scroll', updateModalFade, { passive: true });
     $('#modal-root').addEventListener('click', function (ev) {
       if (ev.target.dataset && ev.target.dataset.close) closeModal(false);
     });

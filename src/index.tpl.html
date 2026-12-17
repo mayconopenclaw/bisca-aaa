@@ -166,6 +166,7 @@
 
       <section class="table-center" aria-label="Centro da mesa">
         <div class="trick-zone">
+          <svg class="trick-mark" aria-hidden="true"><use href="#orn-flourish"/></svg>
           <div class="trick-cards" id="trick-cards"></div>
           <div class="trick-prompt" id="trick-prompt" aria-live="polite"></div>
         </div>
@@ -175,9 +176,8 @@
             <div class="vira-slot" id="vira-slot"></div>
           </div>
           <div class="zone-block monte-block">
-            <span class="zone-label">Monte</span>
+            <div class="zone-head"><span class="zone-label">Monte</span><span class="monte-count" id="monte-count">33</span></div>
             <div class="monte-slot" id="monte-slot"></div>
-            <span class="monte-count" id="monte-count">33</span>
           </div>
           <div class="trump-badge" id="trump-badge">
             <span class="trump-kicker">Trunfo</span>
@@ -192,9 +192,12 @@
             <span class="seat-name">Sua mão</span>
             <span class="turn-pill" id="turn-pill">Sua vez</span>
           </div>
-          <button id="btn-swap" class="btn btn-swap" type="button" hidden>
-            <span class="swap-key">2♦</span> Trocar o 2 pela vira
-          </button>
+          <div class="player-bar-right">
+            <span class="hand-hint" id="hand-hint" hidden>Toque numa carta para jogar</span>
+            <button id="btn-swap" class="btn btn-swap" type="button" hidden>
+              <span class="swap-key">2♦</span> Trocar o 2 pela vira
+            </button>
+          </div>
         </div>
         <div class="player-hand" id="player-hand"></div>
       </section>
@@ -210,7 +213,8 @@
     <div class="modal-backdrop" data-close="1"></div>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <button class="modal-close" id="modal-close" type="button" aria-label="Fechar">×</button>
-      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-scroll" id="modal-scroll"><div class="modal-body" id="modal-body"></div></div>
+      <div class="modal-fade" aria-hidden="true"><span>role para ver mais</span></div>
     </div>
   </div>
 </div>
